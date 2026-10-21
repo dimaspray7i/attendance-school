@@ -20,6 +20,7 @@ class SchoolClass extends Model
         'name',
         'code',
         'major_id',
+        'teacher_id',
         'grade',
         'description',
     ];
@@ -27,6 +28,11 @@ class SchoolClass extends Model
     public function major()
     {
         return $this->belongsTo(Major::class);
+    }
+
+    public function homeroomTeacher()
+    {
+        return $this->belongsTo(Teacher::class, 'teacher_id');
     }
 
     public function students()

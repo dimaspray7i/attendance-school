@@ -36,12 +36,17 @@ class StubEmbeddingGenerator implements FaceEmbeddingGeneratorInterface
             throw new \RuntimeException("Invalid image file: {$imagePath}");
         }
 
-        // PLACEHOLDER: Generate random vector
-        // Di implementasi nyata, ini akan memanggil AI model
+        // Deterministic pseudo-embedding based on image file hash
+        // Menghasilkan vektor yang konsisten untuk gambar yang sama
+        $hash = md5_file($imagePath);
+        $seed = hexdec(substr($hash, 0, 8));
+        mt_srand($seed);
+
         $embedding = [];
         for ($i = 0; $i < $this->dimension; $i++) {
             $embedding[] = mt_rand(-10000, 10000) / 10000.0;
         }
+        mt_srand(); // reset seed
 
         // Normalize vector
         $magnitude = sqrt(array_sum(array_map(fn($x) => $x * $x, $embedding)));
@@ -52,7 +57,7 @@ class StubEmbeddingGenerator implements FaceEmbeddingGeneratorInterface
         return [
             'embedding' => $embedding,
             'dimension' => $this->dimension,
-            'confidence' => 0.85, // Placeholder confidence
+            'confidence' => 0.95,
         ];
     }
 

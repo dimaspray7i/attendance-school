@@ -1,186 +1,129 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Review Face Profile') }}
-        </h2>
-    </x-slot>
+@extends('layouts.app')
 
-    <div class="py-12">
-        <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
+@section('title', 'Review Face Profile Siswa')
 
-            <div class="mb-4">
-                <a href="{{ route('admin.face-profiles.index') }}" class="text-blue-600 hover:underline">
-                    ← Kembali ke daftar
-                </a>
+@section('content')
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <a href="{{ route('admin.face-profiles.index') }}"
+               class="flex items-center justify-center w-9 h-9 rounded-2xl bg-white border border-brand-border hover:bg-brand-bg transition-colors shadow-sm">
+                <svg class="w-4 h-4 text-brand-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            </a>
+            <div>
+                <span class="text-xs font-black uppercase tracking-wider text-brand-primary">Verifikasi Biometrik</span>
+                <h1 class="text-2xl font-black text-brand-dark">Review Face Profile: {{ $faceProfile->student->full_name }}</h1>
             </div>
+        </div>
+        <div class="shrink-0">
+            @php
+                $badgeClasses = match($faceProfile->status) {
+                    'approved' => 'bg-emerald-100 text-emerald-800',
+                    'pending' => 'bg-amber-100 text-amber-800',
+                    'rejected' => 'bg-rose-100 text-rose-800',
+                    're_enroll' => 'bg-purple-100 text-purple-800',
+                    default => 'bg-gray-100 text-gray-800',
+                };
+                $statusLabel = match($faceProfile->status) {
+                    'approved' => 'Disetujui',
+                    'pending' => 'Menunggu Review',
+                    'rejected' => 'Ditolak',
+                    're_enroll' => 'Minta Re-Enroll',
+                    default => $faceProfile->status,
+                };
+            @endphp
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider {{ $badgeClasses }}">
+                {{ $statusLabel }}
+            </span>
+        </div>
+    </div>
 
-            <!-- Info Siswa -->
-            <div class="bg-white shadow-sm sm:rounded-lg p-6 mb-6">
-                <h3 class="text-lg font-bold mb-4">Data Siswa</h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                    <div>
-                        <div class="text-gray-500">Nama</div>
-                        <div class="font-semibold">{{ $faceProfile->student->full_name }}</div>
-                    </div>
-                    <div>
-                        <div class="text-gray-500">NIS</div>
-                        <div class="font-semibold">{{ $faceProfile->student->nis }}</div>
-                    </div>
-                    <div>
-                        <div class="text-gray-500">Kelas</div>
-                        <div class="font-semibold">{{ $faceProfile->student->schoolClass->name ?? '-' }}</div>
-                    </div>
-                    <div>
-                        <div class="text-gray-500">Status</div>
-                        <div class="font-semibold">
-                            @if($faceProfile->isPending())
-                                <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs">Pending</span>
-                            @elseif($faceProfile->isApproved())
-                                <span class="px-2 py-1 bg-green-100 text-green-800 rounded text-xs">Approved</span>
-                            @elseif($faceProfile->isRejected())
-                                <span class="px-2 py-1 bg-red-100 text-red-800 rounded text-xs">Rejected</span>
-                            @elseif($faceProfile->needsReEnroll())
-                                <span class="px-2 py-1 bg-orange-100 text-orange-800 rounded text-xs">Re-Enroll</span>
-                            @else
-                                <span class="px-2 py-1 bg-gray-100 text-gray-800 rounded text-xs">{{ $faceProfile->status }}</span>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mt-4 pt-4 border-t">
-                    <div>
-                        <div class="text-gray-500">Jumlah Sampel</div>
-                        <div class="font-semibold">{{ $faceProfile->sample_count }}</div>
-                    </div>
-                    <div>
-                        <div class="text-gray-500">Kualitas Rata-rata</div>
-                        <div class="font-semibold">
-                            {{ $faceProfile->overall_quality_score ? number_format($faceProfile->overall_quality_score * 100, 1) . '%' : '-' }}
-                        </div>
-                    </div>
-                    <div>
-                        <div class="text-gray-500">Diajukan</div>
-                        <div class="font-semibold">{{ $faceProfile->created_at->format('d/m/Y H:i') }}</div>
-                    </div>
-                    @if($faceProfile->approvedByUser)
-                    <div>
-                        <div class="text-gray-500">Direview Oleh</div>
-                        <div class="font-semibold">{{ $faceProfile->approvedByUser->name }}</div>
-                    </div>
-                    @endif
-                </div>
+    <!-- Info Siswa & Status -->
+    <div class="bg-white rounded-3xl border border-brand-border p-6 shadow-sm">
+        <h3 class="text-xs font-black uppercase tracking-wider text-brand-primary mb-4">Informasi Siswa</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            <div>
+                <span class="text-brand-muted font-bold block">Nama Lengkap</span>
+                <span class="text-sm font-black text-brand-dark">{{ $faceProfile->student->full_name }}</span>
             </div>
-
-            <!-- Sampel Wajah -->
-            <div class="bg-white shadow-sm sm:rounded-lg p-6 mb-6">
-                <h3 class="text-lg font-bold mb-4">Sampel Wajah</h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    @foreach($faceProfile->embeddings as $embedding)
-                        <div class="border rounded-lg overflow-hidden">
-                            <img src="{{ $embedding->image_url }}" 
-                                 alt="Sample {{ $embedding->sample_type }}"
-                                 class="w-full aspect-square object-cover">
-                            <div class="p-2 text-xs">
-                                <div class="font-semibold uppercase">{{ $embedding->sample_type }}</div>
-                                <div class="text-gray-600">
-                                    Kualitas: {{ number_format($embedding->quality_score * 100, 1) }}%
-                                </div>
-                                @if($embedding->is_primary)
-                                    <span class="text-blue-600">★ Primary</span>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+            <div>
+                <span class="text-brand-muted font-bold block">NIS / NISN</span>
+                <span class="text-sm font-black text-brand-dark">{{ $faceProfile->student->nis }} / {{ $faceProfile->student->nisn ?? '-' }}</span>
             </div>
-
-            <!-- Form Review -->
-            @if($faceProfile->isPending() || $faceProfile->needsReEnroll())
-            <div class="bg-white shadow-sm sm:rounded-lg p-6 mb-6">
-                <h3 class="text-lg font-bold mb-4">Aksi Review</h3>
-                
-                <form action="{{ route('admin.face-profiles.review', $faceProfile) }}" method="POST">
-                    @csrf
-                    <input type="hidden" name="action" id="action-input" value="">
-
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
-                        <button type="button" onclick="setAction('approve')" 
-                                class="px-4 py-3 bg-green-600 text-white rounded hover:bg-green-700 font-semibold">
-                            ✓ Approve
-                        </button>
-                        <button type="button" onclick="setAction('reject')" 
-                                class="px-4 py-3 bg-red-600 text-white rounded hover:bg-red-700 font-semibold">
-                            ✕ Reject
-                        </button>
-                        <button type="button" onclick="setAction('re_enroll')" 
-                                class="px-4 py-3 bg-orange-600 text-white rounded hover:bg-orange-700 font-semibold">
-                            ↻ Re-Enroll
-                        </button>
-                        <button type="button" onclick="setAction('disable')" 
-                                class="px-4 py-3 bg-gray-600 text-white rounded hover:bg-gray-700 font-semibold">
-                            ⊘ Disable
-                        </button>
-                    </div>
-
-                    <div id="action-label" class="mb-3 font-semibold text-gray-700"></div>
-
-                    <div id="reason-group" class="mb-3 hidden">
-                        <label class="block text-sm font-medium mb-1">Alasan <span class="text-red-500">*</span></label>
-                        <textarea name="reason" rows="3" class="w-full border rounded px-3 py-2"></textarea>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium mb-1">Catatan Admin (opsional)</label>
-                        <textarea name="notes" rows="2" class="w-full border rounded px-3 py-2"></textarea>
-                    </div>
-
-                    <button type="submit" id="submit-btn" disabled
-                            class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400">
-                        Kirim Review
-                    </button>
-                </form>
+            <div>
+                <span class="text-brand-muted font-bold block">Kelas</span>
+                <span class="text-sm font-black text-brand-dark">{{ $faceProfile->student->schoolClass->name ?? '-' }}</span>
             </div>
-
-            <script>
-                function setAction(action) {
-                    document.getElementById('action-input').value = action;
-                    document.getElementById('submit-btn').disabled = false;
-                    
-                    const labels = {
-                        approve: 'Anda akan menyetujui face enrollment ini.',
-                        reject: 'Anda akan menolak face enrollment ini. Alasan wajib diisi.',
-                        re_enroll: 'Anda akan meminta siswa melakukan enrollment ulang. Alasan wajib diisi.',
-                        disable: 'Anda akan menonaktifkan face profile ini. Alasan wajib diisi.'
-                    };
-                    document.getElementById('action-label').textContent = labels[action];
-                    
-                    const needsReason = ['reject', 're_enroll', 'disable'].includes(action);
-                    document.getElementById('reason-group').classList.toggle('hidden', !needsReason);
-                }
-            </script>
-            @endif
-
-            <!-- Audit Log -->
-            <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <h3 class="text-lg font-bold mb-4">Audit Log</h3>
-                <div class="space-y-2 text-sm">
-                    @foreach($faceProfile->logs as $log)
-                        <div class="flex justify-between border-b pb-2">
-                            <div>
-                                <span class="font-semibold">{{ ucfirst(str_replace('_', ' ', $log->action)) }}</span>
-                                @if($log->performedByUser)
-                                    <span class="text-gray-500">oleh {{ $log->performedByUser->name }}</span>
-                                @endif
-                                @if($log->notes)
-                                    <div class="text-gray-600 text-xs mt-1">{{ $log->notes }}</div>
-                                @endif
-                            </div>
-                            <span class="text-gray-500">{{ $log->created_at->format('d/m/Y H:i') }}</span>
-                        </div>
-                    @endforeach
-                </div>
+            <div>
+                <span class="text-brand-muted font-bold block">Skor Kualitas</span>
+                <span class="text-sm font-mono font-black {{ $faceProfile->overall_quality_score >= 0.7 ? 'text-emerald-600' : 'text-amber-600' }}">
+                    {{ $faceProfile->overall_quality_score ? number_format($faceProfile->overall_quality_score * 100, 1) . '%' : '-' }}
+                </span>
             </div>
         </div>
     </div>
-</x-app-layout>
+
+    <!-- Sampel Wajah -->
+    <div class="bg-white rounded-3xl border border-brand-border p-6 shadow-sm space-y-4">
+        <div>
+            <h3 class="text-sm font-black text-brand-dark">Sampel Foto Wajah ({{ $faceProfile->embeddings->count() }})</h3>
+            <p class="text-xs text-brand-muted">Foto yang di-capture saat siswa melakukan pendaftaran wajah.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            @forelse($faceProfile->embeddings as $embedding)
+                <div class="rounded-2xl border border-brand-border overflow-hidden bg-brand-bg shadow-sm">
+                    <div class="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="{{ route('admin.face-profiles.image', $embedding) }}"
+                             alt="Sampel {{ $embedding->sample_type }}"
+                             class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-2.5 text-center text-[11px]">
+                        <span class="font-black text-brand-dark uppercase tracking-wider block">{{ $embedding->sample_type }}</span>
+                        <span class="text-brand-muted font-mono text-[10px]">{{ number_format($embedding->quality_score * 100, 0) }}% Kualitas</span>
+                    </div>
+                </div>
+            @empty
+                <div class="col-span-full py-8 text-center text-brand-muted text-xs">
+                    Tidak ada file sampel biometrik yang tersimpan.
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- Form Aksi Admin -->
+    @if($faceProfile->status === 'pending' || $faceProfile->status === 're_enroll')
+        <div class="bg-white rounded-3xl border border-brand-border p-6 shadow-sm space-y-4">
+            <h3 class="text-sm font-black text-brand-dark">Keputusan Review</h3>
+            
+            <form action="{{ route('admin.face-profiles.review', $faceProfile) }}" method="POST" class="space-y-4">
+                @csrf
+                <div>
+                    <label for="notes" class="block text-xs font-bold text-brand-dark mb-1.5">Catatan / Alasan (Opsional untuk Persetujuan, Wajib jika Ditolak)</label>
+                    <textarea name="notes" id="notes" rows="2"
+                              placeholder="Tuliskan catatan verifikasi..."
+                              class="w-full text-xs rounded-xl border-brand-border focus:border-brand-primary focus:ring-brand-primary px-3 py-2.5"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" name="action" value="approve"
+                            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition-colors">
+                        ✓ Setujui Profil Wajah
+                    </button>
+                    <button type="submit" name="action" value="re_enroll"
+                            class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs shadow-sm transition-colors">
+                        🔄 Minta Siswa Re-Enroll
+                    </button>
+                    <button type="submit" name="action" value="reject"
+                            class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-sm transition-colors">
+                        ✕ Tolak Profil Wajah
+                    </button>
+                </div>
+            </form>
+        </div>
+    @endif
+
+</div>
+@endsection

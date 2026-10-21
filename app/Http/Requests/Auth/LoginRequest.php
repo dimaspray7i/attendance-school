@@ -28,7 +28,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,7 +42,28 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $input = $this->string('email')->trim();
+        $password = $this->string('password');
+        $remember = $this->boolean('remember');
+
+        // Check whether user entered email or username (NISN / NIK)
+        $isEmail = filter_var($input, FILTER_VALIDATE_EMAIL);
+
+        $authenticated = false;
+
+        if ($isEmail) {
+            $authenticated = Auth::attempt(['email' => $input, 'password' => $password], $remember);
+        } else {
+            // Try by username (NISN for siswa, NIK for orang_tua, or admin)
+            $authenticated = Auth::attempt(['username' => $input, 'password' => $password], $remember);
+
+            // If not found, also try matching email in case username matches email prefix
+            if (!$authenticated) {
+                $authenticated = Auth::attempt(['email' => $input, 'password' => $password], $remember);
+            }
+        }
+
+        if (! $authenticated) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

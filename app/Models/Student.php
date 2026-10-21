@@ -19,9 +19,11 @@ class Student extends Model
         'full_name',
         'nickname',
         'gender',
+        'birth_place',
         'birth_date',
         'address',
         'phone',
+        'parent_nik',
         'photo_path',
         'status',
     ];
@@ -48,9 +50,14 @@ class Student extends Model
         return $this->belongsTo(AcademicYear::class);
     }
 
-        public function parents()
+    public function parents()
     {
         return $this->belongsToMany(ParentProfile::class, 'parent_student', 'student_id', 'parent_id');
+    }
+
+    public function primaryParent()
+    {
+        return $this->belongsTo(ParentProfile::class, 'parent_nik', 'nik');
     }
 
     public function scopeActive($query)
@@ -66,5 +73,17 @@ class Student extends Model
     public function faceEnrollmentLogs()
     {
         return $this->hasMany(FaceEnrollmentLog::class);
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class, 'student_id');
+    }
+
+    public function attendanceToday()
+    {
+        return $this->hasOne(Attendance::class, 'student_id')
+            ->where('date', now()->format('Y-m-d'))
+            ->latest('time');
     }
 }

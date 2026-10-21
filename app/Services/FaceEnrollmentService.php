@@ -9,6 +9,7 @@ use App\Models\FaceEmbedding;
 use App\Models\FaceEnrollmentLog;
 use App\Models\FaceProfile;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -31,9 +32,9 @@ class FaceEnrollmentService
     public function submitEnrollment(Student $student, array $samples): FaceProfile
     {
         return DB::transaction(function () use ($student, $samples) {
-            // Hapus profile lama jika ada (re-enroll)
+            // Hapus profile lama jika ada (re-enroll dari status apapun)
             $existingProfile = $student->faceProfile;
-            if ($existingProfile && in_array($existingProfile->status, ['rejected', 're_enroll'])) {
+            if ($existingProfile) {
                 $existingProfile->embeddings()->delete();
                 $existingProfile->delete();
             }
@@ -66,8 +67,29 @@ class FaceEnrollmentService
                         continue;
                     }
 
-                    // 2. Generate embedding
-                    $embeddingResult = $this->embeddingGenerator->generate($tempPath);
+                    // 2. Generate embedding (dukung descriptor riil dari face-api di frontend atau fallback generator)
+                    if (!empty($sample['descriptor']) && is_array($sample['descriptor']) && count($sample['descriptor']) === 128) {
+                        $embeddingData = array_map('floatval', $sample['descriptor']);
+                        $embeddingDimension = 128;
+                        $confidence = 0.98;
+                    } elseif (!empty($sample['descriptor']) && is_string($sample['descriptor'])) {
+                        $decoded = json_decode($sample['descriptor'], true);
+                        if (is_array($decoded) && count($decoded) === 128) {
+                            $embeddingData = array_map('floatval', $decoded);
+                            $embeddingDimension = 128;
+                            $confidence = 0.98;
+                        } else {
+                            $embeddingResult = $this->embeddingGenerator->generate($tempPath);
+                            $embeddingData = $embeddingResult['embedding'];
+                            $embeddingDimension = $embeddingResult['dimension'];
+                            $confidence = $embeddingResult['confidence'];
+                        }
+                    } else {
+                        $embeddingResult = $this->embeddingGenerator->generate($tempPath);
+                        $embeddingData = $embeddingResult['embedding'];
+                        $embeddingDimension = $embeddingResult['dimension'];
+                        $confidence = $embeddingResult['confidence'];
+                    }
 
                     // 3. Simpan gambar ke private storage
                     $storedPath = $this->storeImage($student, $profile, $sampleType, $tempPath);
@@ -76,8 +98,8 @@ class FaceEnrollmentService
                     FaceEmbedding::create([
                         'face_profile_id' => $profile->id,
                         'sample_type' => $sampleType,
-                        'embedding_data' => $embeddingResult['embedding'],
-                        'embedding_dimension' => $embeddingResult['dimension'],
+                        'embedding_data' => $embeddingData,
+                        'embedding_dimension' => $embeddingDimension,
                         'quality_score' => $qualityResult['score'],
                         'image_path' => $storedPath,
                         'is_primary' => $isPrimary,
@@ -86,7 +108,7 @@ class FaceEnrollmentService
                             'brightness' => $qualityResult['brightness'],
                             'blur_score' => $qualityResult['blur_score'],
                             'face_box' => $qualityResult['face_box'],
-                            'confidence' => $embeddingResult['confidence'],
+                            'confidence' => $confidence,
                         ],
                     ]);
 

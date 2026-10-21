@@ -1,128 +1,137 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Manajemen Face Profile') }}
-        </h2>
-    </x-slot>
+@extends('layouts.app')
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            
-            @if(session('success'))
-                <div class="mb-4 bg-green-100 border-l-4 border-green-500 text-green-700 p-4">
-                    {{ session('success') }}
-                </div>
-            @endif
+@section('title', 'Manajemen Face Profile Siswa')
 
-            <!-- Stats -->
-            <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
-                <div class="bg-white p-4 rounded-lg shadow-sm">
-                    <div class="text-2xl font-bold">{{ $stats['total'] }}</div>
-                    <div class="text-xs text-gray-600">Total</div>
-                </div>
-                <div class="bg-yellow-50 p-4 rounded-lg shadow-sm border-l-4 border-yellow-500">
-                    <div class="text-2xl font-bold text-yellow-700">{{ $stats['pending'] }}</div>
-                    <div class="text-xs text-gray-600">Pending</div>
-                </div>
-                <div class="bg-green-50 p-4 rounded-lg shadow-sm border-l-4 border-green-500">
-                    <div class="text-2xl font-bold text-green-700">{{ $stats['approved'] }}</div>
-                    <div class="text-xs text-gray-600">Approved</div>
-                </div>
-                <div class="bg-red-50 p-4 rounded-lg shadow-sm border-l-4 border-red-500">
-                    <div class="text-2xl font-bold text-red-700">{{ $stats['rejected'] }}</div>
-                    <div class="text-xs text-gray-600">Rejected</div>
-                </div>
-                <div class="bg-orange-50 p-4 rounded-lg shadow-sm border-l-4 border-orange-500">
-                    <div class="text-2xl font-bold text-orange-700">{{ $stats['re_enroll'] }}</div>
-                    <div class="text-xs text-gray-600">Re-Enroll</div>
-                </div>
-                <div class="bg-gray-50 p-4 rounded-lg shadow-sm border-l-4 border-gray-500">
-                    <div class="text-2xl font-bold text-gray-700">{{ $stats['disabled'] }}</div>
-                    <div class="text-xs text-gray-600">Disabled</div>
-                </div>
-            </div>
+@section('content')
+<div class="space-y-6">
 
-            <!-- Filter -->
-            <div class="bg-white p-4 rounded-lg shadow-sm mb-4">
-                <form method="GET" class="flex gap-2">
-                    <select name="status" class="border rounded px-3 py-2">
-                        <option value="">Semua Status</option>
-                        <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                        <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Approved</option>
-                        <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
-                        <option value="re_enroll" {{ request('status') == 're_enroll' ? 'selected' : '' }}>Re-Enroll</option>
-                        <option value="disabled" {{ request('status') == 'disabled' ? 'selected' : '' }}>Disabled</option>
-                    </select>
-                    <input type="text" name="search" value="{{ request('search') }}" 
-                           placeholder="Cari nama/NIS..." class="border rounded px-3 py-2 flex-1">
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-                        Filter
-                    </button>
-                </form>
-            </div>
-
-            <!-- Table -->
-            <div class="bg-white rounded-lg shadow-sm overflow-hidden">
-                <table class="w-full">
-                    <thead class="bg-gray-50 border-b">
-                        <tr>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Siswa</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Kelas</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Sampel</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Kualitas</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Status</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Tanggal</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y">
-                        @forelse($profiles as $profile)
-                            <tr>
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold">{{ $profile->student->full_name }}</div>
-                                    <div class="text-xs text-gray-500">NIS: {{ $profile->student->nis }}</div>
-                                </td>
-                                <td class="px-4 py-3 text-sm">{{ $profile->student->schoolClass->name ?? '-' }}</td>
-                                <td class="px-4 py-3 text-sm">{{ $profile->sample_count }}</td>
-                                <td class="px-4 py-3 text-sm">
-                                    @if($profile->overall_quality_score)
-                                        {{ number_format($profile->overall_quality_score * 100, 1) }}%
-                                    @else
-                                        -
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3">
-                                    @if($profile->isPending())
-                                        <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs">Pending</span>
-                                    @elseif($profile->isApproved())
-                                        <span class="px-2 py-1 bg-green-100 text-green-800 rounded text-xs">Approved</span>
-                                    @elseif($profile->isRejected())
-                                        <span class="px-2 py-1 bg-red-100 text-red-800 rounded text-xs">Rejected</span>
-                                    @elseif($profile->needsReEnroll())
-                                        <span class="px-2 py-1 bg-orange-100 text-orange-800 rounded text-xs">Re-Enroll</span>
-                                    @else
-                                        <span class="px-2 py-1 bg-gray-100 text-gray-800 rounded text-xs">{{ $profile->status }}</span>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3 text-sm text-gray-600">{{ $profile->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="px-4 py-3">
-                                    <a href="{{ route('admin.face-profiles.show', $profile) }}" 
-                                       class="text-blue-600 hover:underline text-sm">Review</a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="px-4 py-8 text-center text-gray-500">
-                                    Belum ada data face profile.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="mt-4">
-                {{ $profiles->links() }}
-            </div>
+    <!-- Header Banner -->
+    <div class="p-6 sm:p-8 rounded-3xl bg-white border border-brand-border shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <span class="text-xs font-black uppercase tracking-wider text-brand-primary">Biometrik Wajah</span>
+            <h1 class="text-2xl sm:text-3xl font-black text-brand-dark tracking-tight">Review Face Profile Siswa</h1>
+            <p class="text-xs sm:text-sm text-brand-muted mt-1">Verifikasi dan kelola profil biometrik wajah siswa untuk presensi otomatis.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('admin.attendance.camera') }}" class="px-4 py-2.5 rounded-2xl bg-brand-lime text-brand-dark font-black text-xs shadow-sm hover:opacity-90 transition-opacity">
+                Buka Kamera Presensi &rarr;
+            </a>
         </div>
     </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-brand-border shadow-sm">
+            <span class="text-[10px] font-black uppercase tracking-wider text-brand-muted">Total Profil</span>
+            <div class="text-2xl font-black text-brand-dark mt-1">{{ $stats['total'] }}</div>
+        </div>
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-sm">
+            <span class="text-[10px] font-black uppercase tracking-wider text-amber-700">Pending Review</span>
+            <div class="text-2xl font-black text-amber-700 mt-1">{{ $stats['pending'] }}</div>
+        </div>
+        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+            <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Disetujui</span>
+            <div class="text-2xl font-black text-emerald-700 mt-1">{{ $stats['approved'] }}</div>
+        </div>
+        <div class="bg-rose-50 p-4 rounded-2xl border border-rose-200 shadow-sm">
+            <span class="text-[10px] font-black uppercase tracking-wider text-rose-700">Ditolak</span>
+            <div class="text-2xl font-black text-rose-700 mt-1">{{ $stats['rejected'] }}</div>
+        </div>
+        <div class="bg-purple-50 p-4 rounded-2xl border border-purple-200 shadow-sm">
+            <span class="text-[10px] font-black uppercase tracking-wider text-purple-700">Perlu Re-Enroll</span>
+            <div class="text-2xl font-black text-purple-700 mt-1">{{ $stats['re_enroll'] }}</div>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="bg-white rounded-3xl border border-brand-border shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-brand-border flex items-center justify-between">
+            <h3 class="text-sm font-black text-brand-dark">Daftar Pendaftaran Wajah</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="border-b border-brand-border bg-brand-bg text-brand-muted uppercase tracking-wider font-extrabold text-[10px]">
+                        <th class="py-3.5 px-4">Siswa</th>
+                        <th class="py-3.5 px-4">Kelas</th>
+                        <th class="py-3.5 px-4 text-center">Sampel</th>
+                        <th class="py-3.5 px-4 text-center">Skor Kualitas</th>
+                        <th class="py-3.5 px-4 text-center">Status</th>
+                        <th class="py-3.5 px-4">Tanggal Daftar</th>
+                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-brand-border/60">
+                    @forelse($profiles as $profile)
+                        <tr class="hover:bg-brand-bg/50 transition-colors">
+                            <td class="py-3 px-4">
+                                <div class="font-bold text-brand-dark">{{ $profile->student->full_name ?? '-' }}</div>
+                                <div class="text-[10px] text-brand-muted">NIS: {{ $profile->student->nis ?? '-' }}</div>
+                            </td>
+                            <td class="py-3 px-4 text-brand-muted">
+                                {{ $profile->student->schoolClass->name ?? '-' }}
+                            </td>
+                            <td class="py-3 px-4 text-center font-bold">
+                                {{ $profile->sample_count }} foto
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                @if($profile->overall_quality_score)
+                                    <span class="font-mono font-bold {{ $profile->overall_quality_score >= 0.7 ? 'text-emerald-600' : 'text-amber-600' }}">
+                                        {{ number_format($profile->overall_quality_score * 100, 1) }}%
+                                    </span>
+                                @else
+                                    <span class="text-gray-400">-</span>
+                                @endif
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                @php
+                                    $badgeClasses = match($profile->status) {
+                                        'approved' => 'bg-emerald-100 text-emerald-800',
+                                        'pending' => 'bg-amber-100 text-amber-800',
+                                        'rejected' => 'bg-rose-100 text-rose-800',
+                                        're_enroll' => 'bg-purple-100 text-purple-800',
+                                        default => 'bg-gray-100 text-gray-800',
+                                    };
+                                    $label = match($profile->status) {
+                                        'approved' => 'Disetujui',
+                                        'pending' => 'Pending',
+                                        'rejected' => 'Ditolak',
+                                        're_enroll' => 'Re-enroll',
+                                        default => $profile->status,
+                                    };
+                                @endphp
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider {{ $badgeClasses }}">
+                                    {{ $label }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-brand-muted">
+                                {{ $profile->created_at ? $profile->created_at->format('d/m/Y H:i') : '-' }}
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <a href="{{ route('admin.face-profiles.show', $profile) }}"
+                                   class="px-3 py-1.5 rounded-xl bg-brand-bg hover:bg-brand-border text-brand-dark font-black text-xs transition-colors border border-brand-border">
+                                    Review &rarr;
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-12 text-center text-brand-muted font-medium">
+                                Belum ada data face profile siswa.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($profiles->hasPages())
+            <div class="p-4 border-t border-brand-border">
+                {{ $profiles->links() }}
+            </div>
+        @endif
+    </div>
+
+</div>
+@endsection

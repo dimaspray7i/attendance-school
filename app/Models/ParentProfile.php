@@ -14,6 +14,7 @@ class ParentProfile extends Model
 
     protected $fillable = [
         'user_id',
+        'nik',
         'full_name',
         'relationship',
         'phone',
@@ -30,5 +31,10 @@ class ParentProfile extends Model
     public function students()
     {
         return $this->belongsToMany(Student::class, 'parent_student', 'parent_id', 'student_id');
+    }
+
+    public function linkedStudents()
+    {
+        return $this->hasMany(Student::class, 'parent_nik', 'nik');
     }
 }

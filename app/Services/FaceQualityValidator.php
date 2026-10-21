@@ -57,8 +57,9 @@ class FaceQualityValidator implements FaceQualityValidatorInterface
             ];
         }
 
-        [$width, $height, , $mime] = $imageInfo;
-        $mimeString = image_type_to_mime_type($mime);
+        $width = $imageInfo[0];
+        $height = $imageInfo[1];
+        $mimeString = $imageInfo['mime'] ?? (isset($imageInfo[2]) ? image_type_to_mime_type($imageInfo[2]) : '');
 
         if (!in_array($mimeString, self::ALLOWED_MIME)) {
             $errors[] = 'Format gambar tidak didukung';

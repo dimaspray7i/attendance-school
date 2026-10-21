@@ -20,6 +20,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
         'role',
@@ -75,9 +76,14 @@ class User extends Authenticatable
     }
 
     /**
-     * Relasi ke tabel parents (akan dibuat di Tahap 3).
+     * Relasi ke tabel parents.
      */
     public function parent()
+    {
+        return $this->hasOne(ParentProfile::class);
+    }
+
+    public function parentProfile()
     {
         return $this->hasOne(ParentProfile::class);
     }
