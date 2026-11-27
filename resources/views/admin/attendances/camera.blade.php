@@ -318,12 +318,153 @@
 @push('scripts')
 <script src="{{ asset('vendor/face-api/face-api.js') }}"></script>
 <script>
+    class VoiceQueue {
+        constructor() {
+            this.queue = [];
+            this.isPlaying = false;
+            this.currentUtterance = null;
+            this.watchdogTimer = null;
+            this.soundEnabled = true;
+            this.activeVoices = [];
+
+            if ('speechSynthesis' in window) {
+                this.activeVoices = window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => {
+                    this.activeVoices = window.speechSynthesis.getVoices();
+                };
+            }
+        }
+
+        setSoundEnabled(enabled) {
+            this.soundEnabled = enabled;
+            if (!enabled) {
+                this.clear();
+            }
+        }
+
+        enqueue(text, options = {}) {
+            if (!this.soundEnabled || !text || !('speechSynthesis' in window)) return;
+
+            const cleanText = text.trim();
+            // Prevent duplicate announcements waiting in queue simultaneously
+            if (this.queue.some(item => item.text.toLowerCase() === cleanText.toLowerCase())) {
+                return;
+            }
+
+            this.queue.push({
+                text: cleanText,
+                rate: options.rate || 1.0,
+                pitch: options.pitch || 1.0,
+                lang: options.lang || 'id-ID',
+                onStart: options.onStart || null,
+                onEnd: options.onEnd || null
+            });
+
+            if (!this.isPlaying) {
+                this.playNext();
+            }
+        }
+
+        playNext() {
+            if (!this.soundEnabled || this.queue.length === 0) {
+                this.isPlaying = false;
+                this.currentUtterance = null;
+                if (this.watchdogTimer) {
+                    clearTimeout(this.watchdogTimer);
+                    this.watchdogTimer = null;
+                }
+                return;
+            }
+
+            this.isPlaying = true;
+            const item = this.queue.shift();
+
+            if (!('speechSynthesis' in window)) {
+                this.isPlaying = false;
+                return;
+            }
+
+            try {
+                const utterance = new SpeechSynthesisUtterance(item.text);
+                utterance.lang = item.lang;
+                utterance.rate = item.rate;
+                utterance.pitch = item.pitch;
+
+                const voices = this.activeVoices.length > 0 ? this.activeVoices : window.speechSynthesis.getVoices();
+                const idVoice = voices.find(v => v.lang.startsWith('id') || v.lang.includes('ID'));
+                if (idVoice) {
+                    utterance.voice = idVoice;
+                }
+
+                let finished = false;
+                const complete = () => {
+                    if (finished) return;
+                    finished = true;
+                    if (this.watchdogTimer) {
+                        clearTimeout(this.watchdogTimer);
+                        this.watchdogTimer = null;
+                    }
+                    this.currentUtterance = null;
+                    if (typeof item.onEnd === 'function') {
+                        item.onEnd();
+                    }
+                    setTimeout(() => {
+                        this.playNext();
+                    }, 180);
+                };
+
+                utterance.onstart = () => {
+                    if (typeof item.onStart === 'function') {
+                        item.onStart();
+                    }
+                };
+
+                utterance.onend = () => {
+                    complete();
+                };
+
+                utterance.onerror = (e) => {
+                    console.warn('[VoiceQueue] Speech error:', e);
+                    complete();
+                };
+
+                // Watchdog fallback: prevents browser TTS stall (e.g. background tab or utterance freeze)
+                const watchdogMs = Math.max(3000, (item.text.length * 120) + 2500);
+                this.watchdogTimer = setTimeout(() => {
+                    console.warn('[VoiceQueue] Watchdog timeout triggered for:', item.text);
+                    complete();
+                }, watchdogMs);
+
+                this.currentUtterance = utterance;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.error('[VoiceQueue] Speech synthesis error:', e);
+                this.isPlaying = false;
+                this.playNext();
+            }
+        }
+
+        clear() {
+            this.queue = [];
+            this.isPlaying = false;
+            this.currentUtterance = null;
+            if (this.watchdogTimer) {
+                clearTimeout(this.watchdogTimer);
+                this.watchdogTimer = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+    }
+
     function kioskAttendance() {
         return {
             cameraStatus: 'off',
             statusLabel: 'Kamera Nonaktif',
             isProcessing: false,
             soundEnabled: true,
+            voiceQueue: new VoiceQueue(),
             cameraErrorMessage: '',
             sessionId: {{ $activeSession ? $activeSession->id : 'null' }},
             isSessionOpen: {{ $isSessionOpen ? 'true' : 'false' }},
@@ -467,8 +608,6 @@
 
                                 // Gambar bounding box untuk setiap wajah yang terdeteksi
                                 detections.forEach((det, idx) => {
-                                    // face-api withFaceLandmarks().withFaceDescriptors() result:
-                                    // det.detection.box = {x, y, width, height}  (NOT det.box)
                                     const box = det.detection && det.detection.box;
                                     if (!box) return;
                                     const faceInfo = this.activeFacesMap[idx] || null;
@@ -604,7 +743,7 @@
                 ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                 const base64Image = canvas.toDataURL('image/jpeg', 0.85);
 
-                // Proses setiap wajah yang terdeteksi secara paralel/berurutan
+                // Proses setiap wajah yang terdeteksi
                 for (let i = 0; i < detections.length; i++) {
                     const det = detections[i];
                     const descriptor = Array.from(det.descriptor);
@@ -641,7 +780,10 @@
                                 };
 
                                 this.statusLabel = '✓ ' + data.student.name + ' (' + (data.status_label || data.status) + ')';
-                                this.speak(data.voice_text || `Presensi berhasil. ${data.student.name}.`);
+                                
+                                // Panggilan nama dinamis format "{Nama Siswa} hadir" atau "{Nama Siswa} terlambat"
+                                const voiceText = data.voice_text || (data.status === 'terlambat' ? `${data.student.name} terlambat.` : `${data.student.name} hadir.`);
+                                this.voiceQueue.enqueue(voiceText);
 
                                 this.lastResult = {
                                     student: data.student,
@@ -682,7 +824,8 @@
                                     color: '#3b82f6'
                                 };
 
-                                this.speak(data.voice_text || `${data.student?.name || 'Siswa'} sudah melakukan presensi hari ini.`);
+                                const voiceText = data.voice_text || `${data.student?.name || 'Siswa'} sudah presensi.`;
+                                this.voiceQueue.enqueue(voiceText);
 
                                 this.lastResult = {
                                     student: data.student,
@@ -700,7 +843,7 @@
                         } else if (data.code === 'SESSION_CLOSED') {
                             this.isSessionOpen = false;
                             this.statusLabel = data.message || 'Sesi presensi saat ini telah ditutup.';
-                            this.speak('Perhatian. Sesi presensi ditutup.');
+                            this.voiceQueue.enqueue('Perhatian. Sesi presensi ditutup.');
                             break;
                         } else {
                             this.activeFacesMap[i] = {
@@ -722,21 +865,13 @@
             },
 
             speak(text) {
-                if (!this.soundEnabled || !('speechSynthesis' in window)) return;
-                try {
-                    window.speechSynthesis.cancel();
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    utterance.lang = 'id-ID';
-                    utterance.rate = 1.05;
-                    utterance.pitch = 1.0;
-                    window.speechSynthesis.speak(utterance);
-                } catch (e) {
-                    console.warn('Speech error:', e);
-                }
+                if (!this.soundEnabled || !text) return;
+                this.voiceQueue.enqueue(text);
             },
 
             toggleSound() {
                 this.soundEnabled = !this.soundEnabled;
+                this.voiceQueue.setSoundEnabled(this.soundEnabled);
             }
         };
     }

@@ -268,18 +268,18 @@ class AttendanceController extends Controller
                     'status_label' => $existingAttendance->status_label,
                     'time' => substr($existingAttendance->time, 0, 5),
                     'message' => "{$student->full_name} sudah melakukan presensi hari ini.",
-                    'voice_text' => "{$student->full_name} sudah melakukan presensi hari ini.",
+                    'voice_text' => "{$student->full_name} sudah presensi.",
                 ]);
             }
 
             // 5. Tentukan Status Berdasarkan Waktu & Toleransi Sesi
             if ($session->isLateAt($currentTime)) {
                 $status = 'terlambat';
-                $voiceText = "Presensi berhasil. {$student->full_name}, Anda terlambat.";
+                $voiceText = "{$student->full_name} terlambat.";
                 $notes = 'Presensi Kamera (Terlambat)';
             } else {
                 $status = 'hadir';
-                $voiceText = "Presensi berhasil. Selamat pagi, {$student->full_name}.";
+                $voiceText = "{$student->full_name} hadir.";
                 $notes = 'Presensi Kamera (Tepat Waktu)';
             }
 

@@ -3,18 +3,18 @@
 @section('title', 'Pendaftaran Wajah Siswa - Admin')
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-6" x-data="adminFaceEnrollment()">
+<div class="max-w-4xl mx-auto space-y-6" x-data="adminAutoFaceEnrollment()">
 
     <!-- TOP HEADER -->
-    <div class="p-6 sm:p-8 rounded-3xl bg-brand-dark text-white shadow-xl relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="p-6 sm:p-8 rounded-3xl bg-[#111215] text-white shadow-xl relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-brand-border/20">
         <div class="space-y-2 z-10">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-lime/20 border border-brand-lime/40 text-brand-lime text-xs font-black uppercase tracking-wider">
                 <span class="w-2 h-2 rounded-full bg-brand-lime animate-pulse"></span>
-                Admin Kiosk Biometrik AI
+                Pendaftaran Wajah Otomatis (AI Biometrik)
             </div>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Pendaftaran Wajah Siswa</h2>
             <p class="text-xs text-gray-300 font-medium max-w-xl">
-                Daftarkan profil biometrik wajah siswa secara terpandu dengan pendeteksian AI otomatis, 6 pose liveness detection tanpa timer, dan ekstraksi fitur wajah riil.
+                Kamera aktif otomatis dengan panduan suara cerdas. Sistem mendeteksi wajah, mengambil sampel biometrik riil, dan menyimpannya secara otomatis tanpa perlu tombol manual.
             </p>
         </div>
         <div class="z-10 shrink-0">
@@ -47,15 +47,20 @@
             </div>
         </div>
 
-        <div class="shrink-0 text-right">
+        <div class="shrink-0 flex items-center gap-3">
+            <button type="button" @click="toggleSound()"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border text-xs font-bold transition-colors"
+                    :class="soundEnabled ? 'border-brand-lime bg-brand-lime/10 text-brand-dark' : 'border-gray-200 bg-gray-50 text-gray-500'">
+                <span x-text="soundEnabled ? '🔊 Suara Aktif' : '🔇 Suara Senyap'"></span>
+            </button>
+
             @if(isset($profile) && $profile)
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider {{ $profile->status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider {{ $profile->status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
                     <span class="w-2 h-2 rounded-full {{ $profile->status === 'approved' ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                    {{ $profile->status === 'approved' ? 'Terdaftar (Disetujui)' : 'Status: ' . $profile->status }}
+                    {{ $profile->status === 'approved' ? 'Sudah Terdaftar' : 'Status: ' . $profile->status }}
                 </span>
-                <span class="block text-[10px] text-brand-muted mt-1 font-mono">Pendaftaran ulang akan menimpa sampel sebelumnya</span>
             @else
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 text-rose-800">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 text-rose-800">
                     <span class="w-2 h-2 rounded-full bg-rose-500"></span>
                     Belum Terdaftar
                 </span>
@@ -63,90 +68,94 @@
         </div>
     </div>
 
-    <!-- MAIN ENROLLMENT WORKFLOW -->
+    <!-- MAIN ENROLLMENT KIOSK -->
     <div class="bg-white rounded-3xl border border-brand-border shadow-sm p-6 sm:p-8 space-y-6">
 
-        <!-- STEPPER TABS: 6 TAHAPAN POSE BIOMETRIK -->
-        <div class="space-y-3">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-black uppercase tracking-wider text-brand-primary">Tahapan Pendaftaran Biometrik (Liveness AI)</span>
-                <span class="text-xs font-bold text-brand-dark tabular-nums bg-brand-bg px-3 py-1 rounded-full border border-brand-border">
-                    Langkah <strong class="text-brand-primary" x-text="Math.min(currentStepIndex + 1, steps.length)"></strong> dari <strong x-text="steps.length"></strong>
-                </span>
-            </div>
-
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3">
-                <template x-for="(st, idx) in steps" :key="st.type">
-                    <div class="p-2 sm:p-2.5 rounded-2xl border text-center transition-all flex flex-col items-center justify-center gap-1 relative overflow-hidden"
-                         :class="{
-                             'bg-brand-primary text-white border-brand-primary shadow-punch scale-102': phase !== 'done' && currentStepIndex === idx,
-                             'bg-emerald-50 text-emerald-800 border-emerald-300': capturedSamples[idx],
-                             'bg-gray-50 text-gray-400 border-gray-200': !capturedSamples[idx] && currentStepIndex !== idx
-                         }">
-                        <div class="text-base sm:text-xl" x-text="capturedSamples[idx] ? '✓' : st.icon"></div>
-                        <div class="text-[9px] sm:text-[10px] font-black truncate max-w-full" x-text="st.title"></div>
-                        <div x-show="capturedSamples[idx]" class="text-[8px] font-bold text-emerald-600">Siap</div>
-                    </div>
-                </template>
-            </div>
-        </div>
-
-        <!-- PANDUAN AKTIF BANNER -->
-        <div x-show="phase !== 'idle' && phase !== 'done'"
-             class="p-4 sm:p-5 rounded-2xl bg-brand-bg border border-brand-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <!-- STATUS BANNER / VOICE GUIDANCE INDICATOR -->
+        <div class="p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+             :class="{
+                 'bg-brand-bg border-brand-border text-brand-dark': phase === 'aligning' || phase === 'idle',
+                 'bg-amber-50 border-amber-300 text-amber-900': phase === 'capturing',
+                 'bg-blue-50 border-blue-300 text-blue-900': phase === 'submitting',
+                 'bg-emerald-50 border-emerald-300 text-emerald-900': phase === 'success',
+                 'bg-rose-50 border-rose-300 text-rose-900': phase === 'error'
+             }">
             <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-brand-primary/10 text-brand-primary text-2xl flex items-center justify-center shrink-0">
-                    <span x-text="currentStep.icon"></span>
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0"
+                     :class="{
+                         'bg-brand-primary/10 text-brand-primary': phase === 'aligning' || phase === 'idle',
+                         'bg-amber-500/20 text-amber-600 animate-pulse': phase === 'capturing',
+                         'bg-blue-500/20 text-blue-600 animate-spin': phase === 'submitting',
+                         'bg-emerald-500/20 text-emerald-600': phase === 'success',
+                         'bg-rose-500/20 text-rose-600': phase === 'error'
+                     }">
+                    <span x-show="phase === 'aligning' || phase === 'idle'">👤</span>
+                    <span x-show="phase === 'capturing'">⏳</span>
+                    <span x-show="phase === 'submitting'">⚙️</span>
+                    <span x-show="phase === 'success'">✓</span>
+                    <span x-show="phase === 'error'">⚠️</span>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-primary text-white" x-text="'Langkah ' + (currentStepIndex + 1)"></span>
-                        <h4 class="text-sm sm:text-base font-black text-brand-dark" x-text="currentStep.title"></h4>
-                        <span x-show="stepVerificationStatus" class="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800" x-text="stepVerificationStatus"></span>
+                        <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-white"
+                              :class="{
+                                  'bg-brand-primary': phase === 'aligning' || phase === 'idle',
+                                  'bg-amber-500': phase === 'capturing',
+                                  'bg-blue-600': phase === 'submitting',
+                                  'bg-emerald-600': phase === 'success',
+                                  'bg-rose-600': phase === 'error'
+                              }"
+                              x-text="phaseBadgeLabel"></span>
+                        <h4 class="text-sm sm:text-base font-black" x-text="guidanceTitle"></h4>
                     </div>
-                    <p class="text-xs text-brand-muted font-medium mt-0.5" x-text="currentStep.instruction"></p>
+                    <p class="text-xs opacity-80 font-medium mt-0.5" x-text="guidanceSubtitle"></p>
                 </div>
             </div>
 
-            <!-- Voice Toggle -->
-            <div class="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
-                <button type="button" @click="toggleSound()" class="p-2.5 rounded-xl border border-brand-border bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors" :title="soundEnabled ? 'Matikan Panduan Suara' : 'Nyalakan Panduan Suara'">
-                    <span x-text="soundEnabled ? '🔊 Suara Aktif (ID)' : '🔇 Suara Senyap'"></span>
-                </button>
+            <!-- Auto-Capture Progress Pill -->
+            <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                <div class="text-right">
+                    <span class="text-[10px] uppercase font-bold text-gray-500 block">Progres Biometrik</span>
+                    <span class="text-xs font-mono font-black" x-text="capturedSamples.length + ' / ' + targetSampleCount + ' Sampel'"></span>
+                </div>
+                <div class="w-10 h-10 rounded-full border-4 border-gray-200 flex items-center justify-center relative overflow-hidden"
+                     :class="capturedSamples.length >= targetSampleCount ? 'border-emerald-500 bg-emerald-50 text-emerald-600 font-bold' : 'border-brand-primary text-brand-primary font-bold'">
+                    <span class="text-xs font-black font-mono" x-text="Math.round((capturedSamples.length / targetSampleCount) * 100) + '%'"></span>
+                </div>
             </div>
         </div>
 
-        <!-- Area Kamera & Pratinjau Grid -->
+        <!-- CAMERA VIEWPORT & SAMPLE GALLERY -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
 
-            <!-- KAMERA VIEWFINDER (col 7) -->
-            <div class="md:col-span-7 space-y-3">
+            <!-- VIEWFINDER (COL 8) -->
+            <div class="md:col-span-8 space-y-3">
                 <div class="relative bg-black rounded-3xl overflow-hidden aspect-[4/3] shadow-inner flex items-center justify-center">
                     <video x-ref="video" autoplay playsinline muted class="w-full h-full object-cover transform -scale-x-100"></video>
                     <canvas x-ref="overlay" class="absolute inset-0 w-full h-full pointer-events-none transform -scale-x-100"></canvas>
                     <canvas x-ref="captureCanvas" class="hidden"></canvas>
 
-                    <!-- Bingkai Panduan Oval -->
-                    <div class="absolute inset-0 pointer-events-none flex items-center justify-center" x-show="phase !== 'idle' && phase !== 'done'">
+                    <!-- Oval Guide Viewfinder -->
+                    <div class="absolute inset-0 pointer-events-none flex items-center justify-center" x-show="phase !== 'success'">
                         <div class="relative">
                             <div class="w-48 h-64 sm:w-56 sm:h-72 rounded-[50%] border-4 transition-all duration-300 shadow-xl"
                                  :class="{
-                                     'border-white/40 border-dashed': !faceDetected,
-                                     'border-brand-lime shadow-[0_0_25px_rgba(163,230,53,0.6)]': faceDetected && !stepSatisfied,
-                                     'border-emerald-500 shadow-[0_0_30px_rgba(34,197,94,0.8)] scale-102': stepSatisfied
+                                     'border-white/30 border-dashed': !faceDetected,
+                                     'border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.6)] animate-pulse': faceDetected && phase === 'aligning',
+                                     'border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.8)] scale-102': phase === 'capturing',
+                                     'border-rose-500 shadow-[0_0_25px_rgba(244,63,94,0.7)]': multiFaceWarning
                                  }">
                             </div>
                             <!-- Scanning Animation Line -->
-                            <div x-show="faceDetected && !stepSatisfied"
+                            <div x-show="faceDetected && phase !== 'success'"
                                  class="absolute inset-0 rounded-[50%] overflow-hidden pointer-events-none">
                                 <div class="w-full h-1 bg-gradient-to-r from-transparent via-brand-lime to-transparent absolute animate-bounce"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Badge Status Realtime di Atas Kamera -->
-                    <div x-show="phase !== 'idle' && phase !== 'done'"
-                         class="absolute top-3 left-3 bg-black/80 backdrop-blur-sm rounded-full px-3.5 py-1.5 border border-white/20 text-white text-[11px] font-black flex items-center gap-2">
+                    <!-- Live Top-Left Camera Status -->
+                    <div class="absolute top-3 left-3 bg-black/80 backdrop-blur-sm rounded-full px-3.5 py-1.5 border border-white/20 text-white text-[11px] font-black flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full"
                               :class="{
                                   'bg-rose-500 animate-ping': multiFaceWarning,
@@ -156,156 +165,134 @@
                         <span x-text="cameraLiveMessage"></span>
                     </div>
 
-                    <!-- Quality Warning Pill -->
-                    <div x-show="qualityWarningMessage"
-                         x-transition
-                         class="absolute top-12 left-3 bg-amber-500/90 backdrop-blur-sm rounded-full px-3 py-1 text-black font-black text-[10px] flex items-center gap-1.5 shadow-md">
-                        <span>⚠️</span>
-                        <span x-text="qualityWarningMessage"></span>
-                    </div>
-
-                    <!-- Overlay Peringatan Multi Wajah -->
+                    <!-- Multi-Face Overlay Warning -->
                     <div x-show="multiFaceWarning"
                          x-transition
-                         class="absolute inset-0 bg-rose-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-2 z-20">
+                         class="absolute inset-0 bg-rose-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-2 z-20">
                         <div class="w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-2xl font-black">
                             ⚠️
                         </div>
                         <h4 class="text-white font-black text-sm">Terdeteksi Lebih dari 1 Wajah</h4>
-                        <p class="text-rose-200 text-xs max-w-xs font-medium">Pastikan hanya siswa yang bersangkutan berada di depan kamera.</p>
+                        <p class="text-rose-200 text-xs max-w-xs font-medium">Pastikan hanya siswa yang bersangkutan berada tepat di depan kamera.</p>
                     </div>
 
-                    <!-- Overlay Memuat Model AI -->
+                    <!-- Loading Models Overlay -->
                     <div x-show="phase === 'loading_models'"
-                         class="absolute inset-0 bg-brand-dark/95 flex flex-col items-center justify-center p-6 text-center space-y-3 z-20">
+                         class="absolute inset-0 bg-[#111215]/95 flex flex-col items-center justify-center p-6 text-center space-y-3 z-20">
                         <div class="w-12 h-12 rounded-2xl bg-brand-lime/20 text-brand-lime flex items-center justify-center">
                             <svg class="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 12 16 12 8z"/></svg>
                         </div>
-                        <h3 class="text-sm font-black text-white">Memuat Sistem AI Biometrik...</h3>
-                        <p class="text-xs text-gray-400 max-w-xs">Menyiapkan modul TinyFace & Face Landmarks berkecepatan tinggi.</p>
+                        <h3 class="text-sm font-black text-white">Memuat Sistem AI Wajah...</h3>
+                        <p class="text-xs text-gray-400 max-w-xs">Kamera dan modul biometrik sedang diaktifkan otomatis.</p>
                     </div>
 
-                    <!-- Tombol Mulai Kamera jika Idle -->
-                    <div x-show="phase === 'idle'"
-                         class="absolute inset-0 bg-brand-dark/95 flex flex-col items-center justify-center p-6 text-center space-y-4 z-20">
-                        <div class="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-brand-lime">
-                            <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                            </svg>
+                    <!-- Submitting Overlay -->
+                    <div x-show="phase === 'submitting'"
+                         class="absolute inset-0 bg-[#111215]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-3 z-20">
+                        <div class="w-12 h-12 rounded-2xl bg-brand-primary text-white flex items-center justify-center shadow-lg">
+                            <svg class="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 12 16 12 8z"/></svg>
                         </div>
-                        <div class="space-y-1 max-w-sm">
-                            <h3 class="text-base font-black text-white">Nyalakan Kamera Pendaftaran</h3>
-                            <p class="text-xs text-gray-300">Admin akan memandu siswa menyelesaikan 6 tahapan pose biometrik secara realtime.</p>
-                        </div>
-                        <button type="button" @click="startEnrollmentProcess()"
-                                class="px-6 py-3.5 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white font-black text-xs shadow-punch transition-all">
-                            Buka Kamera Siswa &rarr;
-                        </button>
+                        <h3 class="text-base font-black text-white">Menyimpan Profil Wajah Siswa...</h3>
+                        <p class="text-xs text-gray-300 max-w-xs">Mengunggah sampel biometrik dan melakukan approval profil otomatis.</p>
                     </div>
 
-                    <!-- Overlay Selesai -->
-                    <div x-show="phase === 'done'"
-                         class="absolute inset-0 bg-[#111215]/95 backdrop-blur-sm flex flex-col items-center justify-center space-y-3 p-6 text-center z-20">
-                        <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl font-black">
+                    <!-- Success Completion Screen -->
+                    <div x-show="phase === 'success'"
+                         x-transition
+                         class="absolute inset-0 bg-emerald-950/95 backdrop-blur-md flex flex-col items-center justify-center space-y-4 p-6 text-center z-30">
+                        <div class="w-16 h-16 rounded-3xl bg-emerald-500 text-white flex items-center justify-center text-4xl font-black shadow-xl animate-bounce">
                             ✓
                         </div>
-                        <h3 class="text-white font-black text-lg">6 Sampel Biometrik Lengkap!</h3>
-                        <p class="text-gray-300 text-xs font-medium max-w-xs">Data wajah siswa siap disimpan dan akan langsung disetujui untuk presensi sekolah.</p>
-                        <button type="button" @click="submitForm()" :disabled="submitting"
-                                class="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-brand-dark font-black text-xs shadow-lg transition-all">
-                            <span x-show="!submitting">Simpan & Setujui Sekarang &rarr;</span>
-                            <span x-show="submitting">Menyimpan...</span>
-                        </button>
+                        <div class="space-y-1">
+                            <h3 class="text-xl font-black text-white">Pendaftaran Wajah Berhasil!</h3>
+                            <p class="text-emerald-200 text-xs font-medium max-w-xs">Profil biometrik siswa berhasil disimpan dan disetujui. Mengalihkan ke halaman siswa...</p>
+                        </div>
+                        <div class="w-32 bg-white/20 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-emerald-400 h-full w-full animate-pulse"></div>
+                        </div>
                     </div>
+
                 </div>
 
-                <!-- Fallback Manual -->
-                <div x-show="phase !== 'idle' && phase !== 'done'" class="flex items-center justify-between gap-3">
-                    <button type="button" @click="forceCaptureCurrentStep()"
-                            class="flex-1 py-2.5 px-4 rounded-2xl bg-white border border-brand-border hover:bg-gray-50 text-brand-dark font-extrabold text-xs transition-colors shadow-xs flex items-center justify-center gap-2">
+                <!-- Fallback Manual Controls -->
+                <div class="flex items-center justify-between gap-3 pt-1">
+                    <button type="button" @click="manualSnap()" :disabled="submitting || phase === 'success'"
+                            class="flex-1 py-2.5 px-4 rounded-2xl bg-white border border-brand-border hover:bg-gray-50 text-brand-dark font-extrabold text-xs transition-colors shadow-xs flex items-center justify-center gap-2 disabled:opacity-40">
                         <svg class="w-4 h-4 text-brand-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
-                        <span>Jepret Pose Saat Ini (Manual Admin)</span>
+                        <span>Jepret Sampel Manual</span>
+                    </button>
+
+                    <button type="button" @click="resetEnrollment()" :disabled="submitting"
+                            class="py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs transition-colors border border-gray-200 flex items-center gap-1.5">
+                        <span>🔄 Reset Ulang</span>
                     </button>
                 </div>
 
-                <!-- Pesan Error -->
+                <!-- Error Alert Box -->
                 <div x-show="errorMessage"
-                     class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-bold flex items-center gap-2">
-                    <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <span x-text="errorMessage"></span>
+                     class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-bold flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        <span x-text="errorMessage"></span>
+                    </div>
+                    <button type="button" @click="resetEnrollment()" class="text-rose-800 underline font-black shrink-0">Coba Lagi</button>
                 </div>
             </div>
 
-            <!-- PRATINJAU 6 SAMPEL (col 5) -->
-            <div class="md:col-span-5 space-y-4">
+            <!-- PREVIEW GALERI SAMPEL BIOMETRIK (COL 4) -->
+            <div class="md:col-span-4 space-y-4">
                 <div class="flex items-center justify-between pb-2 border-b border-brand-border">
-                    <span class="text-xs font-black uppercase tracking-wider text-brand-dark">Galeri Sampel Siswa</span>
-                    <span class="text-xs font-mono font-black px-2.5 py-0.5 rounded-full"
-                          :class="capturedSamples.filter(Boolean).length >= totalSamples ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'">
-                        <span x-text="capturedSamples.filter(Boolean).length"></span> / <span x-text="totalSamples"></span> Pose
+                    <span class="text-xs font-black uppercase tracking-wider text-brand-dark">Galeri Sampel Otomatis</span>
+                    <span class="text-xs font-mono font-black px-2.5 py-0.5 rounded-full bg-brand-bg text-brand-dark">
+                        <span x-text="capturedSamples.length"></span> / <span x-text="targetSampleCount"></span> Pose
                     </span>
                 </div>
 
-                <!-- Grid Slot Sampel -->
-                <div class="grid grid-cols-2 gap-2">
-                    <template x-for="(st, idx) in steps" :key="st.type">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <template x-for="idx in [0, 1, 2, 3]" :key="idx">
                         <div class="p-2 rounded-2xl border transition-all"
-                             :class="capturedSamples[idx] ? 'border-emerald-400 bg-emerald-50/40' : 'border-dashed border-gray-200 bg-gray-50'">
+                             :class="capturedSamples[idx] ? 'border-emerald-400 bg-emerald-50/40 shadow-xs' : 'border-dashed border-gray-200 bg-gray-50'">
                             <div class="aspect-[4/3] rounded-xl overflow-hidden relative bg-black/5 flex items-center justify-center">
-                                <img x-show="capturedSamples[idx]"
-                                     :src="capturedSamples[idx]?.preview"
-                                     class="w-full h-full object-cover">
-                                <div x-show="!capturedSamples[idx]"
-                                     class="flex flex-col items-center justify-center text-gray-300 text-center p-2">
-                                    <span class="text-lg" x-text="st.icon"></span>
-                                    <span class="text-[9px] font-bold mt-1">Belum diambil</span>
-                                </div>
-                                <div x-show="capturedSamples[idx]"
-                                     class="absolute bottom-1 right-1 bg-emerald-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md">
-                                    ✓ Siap
-                                </div>
+                                <template x-if="capturedSamples[idx]">
+                                    <img :src="capturedSamples[idx].preview" class="w-full h-full object-cover">
+                                </template>
+                                <template x-if="!capturedSamples[idx]">
+                                    <div class="flex flex-col items-center justify-center text-gray-300 text-center p-2">
+                                        <span class="text-base font-mono font-black" x-text="'#' + (idx + 1)"></span>
+                                        <span class="text-[9px] font-bold mt-0.5">Menunggu...</span>
+                                    </div>
+                                </template>
+                                <template x-if="capturedSamples[idx]">
+                                    <div class="absolute bottom-1 right-1 bg-emerald-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md">
+                                        ✓ Siap
+                                    </div>
+                                </template>
                             </div>
                             <div class="mt-1 flex items-center justify-between text-[10px]">
-                                <span class="font-black text-brand-dark truncate" x-text="st.title"></span>
-                                <span class="text-[9px] font-mono text-gray-400" x-text="'#' + (idx + 1)"></span>
+                                <span class="font-black text-brand-dark" x-text="'Sampel #' + (idx + 1)"></span>
+                                <span class="text-[9px] font-mono text-gray-400" x-text="capturedSamples[idx] ? '128-D AI' : '-'"></span>
                             </div>
                         </div>
                     </template>
                 </div>
 
-                <!-- Action Buttons -->
-                <div class="space-y-2 pt-2">
-                    <button type="button"
-                            x-show="phase === 'done' || capturedSamples.filter(Boolean).length > 0"
-                            @click="resetCapture()"
-                            class="w-full py-2.5 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold text-xs transition-colors border border-gray-200">
-                        🔄 Ulangi Semua Pose dari Awal
-                    </button>
-
-                    <button type="button"
-                            x-show="phase === 'done'"
-                            @click="submitForm()"
-                            :disabled="submitting"
-                            class="w-full py-3.5 px-6 rounded-2xl bg-brand-primary hover:bg-brand-primary-hover text-white font-black text-sm shadow-punch disabled:opacity-60 disabled:cursor-not-allowed transition-all">
-                        <span x-show="!submitting" class="flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            Simpan & Setujui Wajah Siswa
-                        </span>
-                        <span x-show="submitting" class="flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 12 16 12 8z"/></svg>
-                            Menyimpan ke Server...
-                        </span>
-                    </button>
+                <div class="p-4 rounded-2xl bg-brand-bg border border-brand-border text-xs text-brand-muted space-y-1.5 font-medium">
+                    <p class="font-black text-brand-dark text-xs flex items-center gap-1.5">
+                        <span>ℹ️</span> Panduan Biometrik:
+                    </p>
+                    <ul class="list-disc list-inside space-y-1 text-[11px] text-gray-600">
+                        <li>Posisikan wajah tepat di dalam bingkai oval.</li>
+                        <li>Pastikan pencahayaan ruangan cukup terang.</li>
+                        <li>Sistem otomatis mengambil sampel saat wajah stabil.</li>
+                        <li>Pendaftaran langsung tersimpan dan disetujui.</li>
+                    </ul>
                 </div>
+
             </div>
 
         </div>
-    </div>
 
-    <!-- Hidden Form -->
-    <form id="admin-enrollment-form" action="{{ route('admin.students.face-enrollment.store', $student->id) }}" method="POST" enctype="multipart/form-data" class="hidden">
-        @csrf
-    </form>
+    </div>
 
 </div>
 @endsection
@@ -313,114 +300,182 @@
 @push('scripts')
 <script src="{{ asset('vendor/face-api/face-api.js') }}"></script>
 <script>
-    function adminFaceEnrollment() {
-        const ENROLL_STEPS = [
-            {
-                type: 'front',
-                title: 'Hadap Depan',
-                icon: '👤',
-                instruction: 'Posisikan wajah siswa tegak lurus menghadap kamera di tengah bingkai.',
-                promptVoice: 'Silakan hadap lurus ke depan kamera.',
-                successVoice: 'Posisi depan sudah sesuai.'
-            },
-            {
-                type: 'blink',
-                title: 'Kedip Mata',
-                icon: '👁️',
-                instruction: 'Minta siswa mengedipkan kedua mata secara wajar untuk deteksi keaslian (liveness).',
-                promptVoice: 'Silakan kedipkan kedua mata.',
-                successVoice: 'Kedipan mata berhasil.'
-            },
-            {
-                type: 'left',
-                title: 'Hadap Kiri',
-                icon: '👈',
-                instruction: 'Minta siswa menengokkan kepala sedikit ke arah kiri layar (20-30 derajat).',
-                promptVoice: 'Silakan menengok sedikit ke kiri.',
-                successVoice: 'Hadap kiri berhasil.'
-            },
-            {
-                type: 'right',
-                title: 'Hadap Kanan',
-                icon: '👉',
-                instruction: 'Minta siswa menengokkan kepala sedikit ke arah kanan layar (20-30 derajat).',
-                promptVoice: 'Silakan menengok sedikit ke kanan.',
-                successVoice: 'Hadap kanan berhasil.'
-            },
-            {
-                type: 'mouth_open',
-                title: 'Buka Mulut',
-                icon: '😃',
-                instruction: 'Minta siswa membuka mulut sebentar atau tersenyum untuk verifikasi biometrik.',
-                promptVoice: 'Silakan buka mulut sebentar.',
-                successVoice: 'Buka mulut berhasil.'
-            },
-            {
-                type: 'front_final',
-                title: 'Hadap Depan Kembali',
-                icon: '✨',
-                instruction: 'Kembali hadap lurus ke depan kamera untuk konfirmasi akhir.',
-                promptVoice: 'Silakan kembali menghadap ke depan.',
-                successVoice: 'Wajah berhasil diverifikasi.'
+    class VoiceQueue {
+        constructor() {
+            this.queue = [];
+            this.isPlaying = false;
+            this.currentUtterance = null;
+            this.watchdogTimer = null;
+            this.soundEnabled = true;
+            this.activeVoices = [];
+
+            if ('speechSynthesis' in window) {
+                this.activeVoices = window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => {
+                    this.activeVoices = window.speechSynthesis.getVoices();
+                };
             }
-        ];
+        }
 
+        setSoundEnabled(enabled) {
+            this.soundEnabled = enabled;
+            if (!enabled) {
+                this.clear();
+            }
+        }
+
+        enqueue(text, options = {}) {
+            if (!this.soundEnabled || !text || !('speechSynthesis' in window)) return;
+
+            const cleanText = text.trim();
+            // Cegah antrean teks identik berturut-turut
+            if (this.queue.some(item => item.text.toLowerCase() === cleanText.toLowerCase())) {
+                return;
+            }
+
+            this.queue.push({
+                text: cleanText,
+                rate: options.rate || 1.0,
+                pitch: options.pitch || 1.0,
+                lang: options.lang || 'id-ID',
+                onStart: options.onStart || null,
+                onEnd: options.onEnd || null
+            });
+
+            if (!this.isPlaying) {
+                this.playNext();
+            }
+        }
+
+        playNext() {
+            if (!this.soundEnabled || this.queue.length === 0) {
+                this.isPlaying = false;
+                this.currentUtterance = null;
+                if (this.watchdogTimer) {
+                    clearTimeout(this.watchdogTimer);
+                    this.watchdogTimer = null;
+                }
+                return;
+            }
+
+            this.isPlaying = true;
+            const item = this.queue.shift();
+
+            if (!('speechSynthesis' in window)) {
+                this.isPlaying = false;
+                return;
+            }
+
+            try {
+                const utterance = new SpeechSynthesisUtterance(item.text);
+                utterance.lang = item.lang;
+                utterance.rate = item.rate;
+                utterance.pitch = item.pitch;
+
+                const voices = this.activeVoices.length > 0 ? this.activeVoices : window.speechSynthesis.getVoices();
+                const idVoice = voices.find(v => v.lang.startsWith('id') || v.lang.includes('ID'));
+                if (idVoice) {
+                    utterance.voice = idVoice;
+                }
+
+                let finished = false;
+                const complete = () => {
+                    if (finished) return;
+                    finished = true;
+                    if (this.watchdogTimer) {
+                        clearTimeout(this.watchdogTimer);
+                        this.watchdogTimer = null;
+                    }
+                    this.currentUtterance = null;
+                    if (typeof item.onEnd === 'function') {
+                        item.onEnd();
+                    }
+                    setTimeout(() => {
+                        this.playNext();
+                    }, 150);
+                };
+
+                utterance.onstart = () => {
+                    if (typeof item.onStart === 'function') {
+                        item.onStart();
+                    }
+                };
+
+                utterance.onend = () => {
+                    complete();
+                };
+
+                utterance.onerror = (e) => {
+                    console.warn('[VoiceQueue] Speech error:', e);
+                    complete();
+                };
+
+                // Watchdog fallback
+                const watchdogMs = Math.max(3000, (item.text.length * 120) + 2500);
+                this.watchdogTimer = setTimeout(() => {
+                    console.warn('[VoiceQueue] Watchdog timeout for:', item.text);
+                    complete();
+                }, watchdogMs);
+
+                this.currentUtterance = utterance;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.error('[VoiceQueue] Speech synthesis error:', e);
+                this.isPlaying = false;
+                this.playNext();
+            }
+        }
+
+        clear() {
+            this.queue = [];
+            this.isPlaying = false;
+            this.currentUtterance = null;
+            if (this.watchdogTimer) {
+                clearTimeout(this.watchdogTimer);
+                this.watchdogTimer = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+    }
+
+    function adminAutoFaceEnrollment() {
         return {
-            // State Reactive
-            steps: ENROLL_STEPS,
-            currentStepIndex: 0,
-            phase: 'idle', // idle | loading_models | detecting | done
-            totalSamples: ENROLL_STEPS.length,
-            capturedSamples: [],
-            stream: null,
-            submitting: false,
-            errorMessage: '',
-            soundEnabled: true,
+            phase: 'loading_models', // loading_models | aligning | capturing | submitting | success | error
+            phaseBadgeLabel: 'Memuat AI',
+            guidanceTitle: 'Menyiapkan modul kamera biometrik...',
+            guidanceSubtitle: 'Mohon tunggu sebentar, kamera akan otomatis aktif.',
+            cameraLiveMessage: 'Menyiapkan kamera...',
 
-            // AI Biometric States
+            soundEnabled: true,
+            voiceQueue: new VoiceQueue(),
+
+            targetSampleCount: 4,
+            capturedSamples: [], // array of { blob, descriptor, preview }
+            
             modelsLoaded: false,
             faceDetected: false,
             multiFaceWarning: false,
-            qualityWarningMessage: '',
-            stepSatisfied: false,
-            stepVerificationStatus: '',
-            cameraLiveMessage: 'Mempersiapkan kamera...',
+            errorMessage: '',
+            submitting: false,
 
-            // Internal Engine (Non-reactive variables)
-            _rafId: null,
-            _isProcessing: false,
-            _lastTickMs: 0,
-            _overlayCtx: null,
-            _inferCanvas: null,
-            _inferCtx: null,
-            _stableCount: 0,
-            _blinkPhase: 'waiting_closed', // waiting_closed | detected_closed
-            _blinkClosedTimestamp: 0,
-            _earBaseline: null,
-            _earBaselineFrames: [],
-            _lastSpokenStep: -1,
-            _cachedVoices: [],
-
-            get currentStep() {
-                return this.steps[this.currentStepIndex] || this.steps[0];
-            },
+            stream: null,
+            _detectionLoopRunning: false,
+            _stableFaceFrames: 0,
+            _lastCaptureTimestamp: 0,
+            _lastVoiceAlertTime: 0,
 
             async init() {
-                if ('speechSynthesis' in window) {
-                    this._cachedVoices = window.speechSynthesis.getVoices();
-                    window.speechSynthesis.onvoiceschanged = () => {
-                        this._cachedVoices = window.speechSynthesis.getVoices();
-                    };
-                }
-                window.addEventListener('beforeunload', () => this._cleanup());
+                // Kamera dan AI langsung aktif otomatis ketika halaman dibuka
+                await this.startEnrollment();
+                window.addEventListener('beforeunload', () => this.cleanup());
             },
 
-            async loadFaceApiModels() {
+            async loadModels() {
                 if (this.modelsLoaded) return true;
-                this.phase = 'loading_models';
                 try {
                     const modelPath = '{{ asset('models') }}';
-                    // Muat TinyFace, Landmarks68, dan FaceRecognition
                     await Promise.all([
                         faceapi.nets.tinyFaceDetector.loadFromUri(modelPath),
                         faceapi.nets.faceLandmark68Net.loadFromUri(modelPath),
@@ -429,17 +484,24 @@
                     this.modelsLoaded = true;
                     return true;
                 } catch (e) {
-                    console.error('[FaceEnroll] Gagal memuat model:', e);
-                    this.errorMessage = 'Gagal memuat modul AI wajah. Pastikan file model tersedia di public/models.';
-                    this.phase = 'idle';
+                    console.error('[AutoEnroll] Gagal memuat model:', e);
+                    this.errorMessage = 'Gagal memuat modul AI biometrik. Pastikan model tersedia di public/models.';
+                    this.phase = 'error';
                     return false;
                 }
             },
 
-            async startEnrollmentProcess() {
+            async startEnrollment() {
+                this.phase = 'loading_models';
+                this.phaseBadgeLabel = 'Memuat AI';
+                this.guidanceTitle = 'Menyiapkan Modul Biometrik AI...';
+                this.guidanceSubtitle = 'Kamera akan langsung aktif secara otomatis.';
                 this.errorMessage = '';
-                const modelsOk = await this.loadFaceApiModels();
-                if (!modelsOk) return;
+                this.capturedSamples = [];
+                this.submitting = false;
+
+                const ok = await this.loadModels();
+                if (!ok) return;
 
                 try {
                     this.stream = await navigator.mediaDevices.getUserMedia({
@@ -453,525 +515,318 @@
 
                     const video = this.$refs.video;
                     video.srcObject = this.stream;
-                    if (video.readyState < 1) {
-                        await new Promise((res) => { video.onloadedmetadata = res; });
-                    }
+                    await new Promise(r => { video.onloadedmetadata = r; });
                     await video.play();
 
-                    // Buat inference canvas khusus (320px) dengan willReadFrequently: true
-                    // untuk kecepatan inferensi CPU maksimal dan hilangkan warning Canvas2D
-                    if (!this._inferCanvas) {
-                        this._inferCanvas = document.createElement('canvas');
-                    }
-                    const vw = video.videoWidth || 640;
-                    const vh = video.videoHeight || 480;
-                    const scale = 320 / vw;
-                    this._inferCanvas.width = 320;
-                    this._inferCanvas.height = Math.round(vh * scale);
-                    this._inferCtx = this._inferCanvas.getContext('2d', { willReadFrequently: true });
+                    this.phase = 'aligning';
+                    this.phaseBadgeLabel = 'Posisikan Wajah';
+                    this.guidanceTitle = 'Silakan posisikan wajah Anda di depan kamera';
+                    this.guidanceSubtitle = 'Arahkan wajah tegak lurus di dalam bingkai oval.';
+                    this.cameraLiveMessage = 'Kamera Aktif — Menunggu Wajah';
 
-                    const overlay = this.$refs.overlay;
-                    this._overlayCtx = overlay.getContext('2d');
+                    // Panduan Suara 1
+                    this.voiceQueue.enqueue('Silakan posisikan wajah Anda di depan kamera.');
 
-                    this.phase = 'detecting';
-                    this.cameraLiveMessage = '🟢 Kamera siap — mendeteksi wajah...';
-                    this.currentStepIndex = 0;
-                    this.capturedSamples = [];
-                    this._lastSpokenStep = -1;
-                    this._earBaseline = null;
-                    this._earBaselineFrames = [];
-
-                    this._startCurrentStepGuidance();
-                    this._startDetectionLoop();
+                    this.startDetectionLoop();
 
                 } catch (err) {
-                    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-                        this.errorMessage = 'Izin kamera ditolak. Mohon berikan izin webcam di browser lalu muat ulang halaman.';
-                    } else if (err.name === 'NotFoundError') {
-                        this.errorMessage = 'Kamera tidak ditemukan. Pastikan perangkat webcam terhubung.';
-                    } else {
-                        this.errorMessage = 'Gagal mengakses kamera: ' + err.message;
-                    }
-                    console.error('[FaceEnroll] Camera error:', err);
-                    this.phase = 'idle';
+                    console.error('[AutoEnroll] Webcam error:', err);
+                    this.phase = 'error';
+                    this.phaseBadgeLabel = 'Kamera Gagal';
+                    this.guidanceTitle = 'Akses kamera tidak diizinkan atau tidak ditemukan';
+                    this.guidanceSubtitle = 'Pastikan kamera terpasang dan izinkan akses webcam pada browser.';
+                    this.errorMessage = 'Gagal mengakses webcam: ' + err.message;
                 }
             },
 
-            _startCurrentStepGuidance() {
-                this.stepSatisfied = false;
-                this.stepVerificationStatus = '';
-                this._stableCount = 0;
-                this._blinkPhase = 'waiting_closed';
-                this._blinkClosedTimestamp = 0;
-
-                const step = this.currentStep;
-                if (this._lastSpokenStep !== this.currentStepIndex) {
-                    this._speak(step.promptVoice);
-                    this._lastSpokenStep = this.currentStepIndex;
-                }
-            },
-
-            _startDetectionLoop() {
-                if (this._rafId) {
-                    cancelAnimationFrame(this._rafId);
-                }
-
-                const INTERVAL_MS = 50; // ~20 FPS inferensi cepat & responsif
+            startDetectionLoop() {
+                this._detectionLoopRunning = true;
                 const video = this.$refs.video;
                 const overlay = this.$refs.overlay;
 
-                const runLoop = async (timestamp) => {
-                    if (this.phase === 'done' || this.phase === 'idle') {
+                let lastTick = 0;
+
+                const loop = async (timestamp) => {
+                    if (!this._detectionLoopRunning || this.phase === 'submitting' || this.phase === 'success') {
                         return;
                     }
 
-                    this._rafId = requestAnimationFrame(runLoop);
+                    if (timestamp - lastTick >= 70 && video.readyState >= 2 && video.videoWidth > 0) {
+                        lastTick = timestamp;
 
-                    // Skip jika inferensi sebelumnya belum selesai atau interval belum tercapai
-                    if (this._isProcessing) return;
-                    if (timestamp - this._lastTickMs < INTERVAL_MS) return;
-                    if (video.readyState < 2 || video.videoWidth === 0) return;
-
-                    this._lastTickMs = timestamp;
-                    this._isProcessing = true;
-
-                    // Sinkronisasi ukuran canvas overlay dengan video asli
-                    if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
                         overlay.width = video.videoWidth;
                         overlay.height = video.videoHeight;
-                    }
+                        const ctx = overlay.getContext('2d');
+                        ctx.clearRect(0, 0, overlay.width, overlay.height);
 
-                    // Gambar video ke canvas inferensi resolusi optimal (320px)
-                    this._inferCtx.drawImage(video, 0, 0, this._inferCanvas.width, this._inferCanvas.height);
+                        try {
+                            // Deteksi semua wajah untuk memastikan tidak ada multi-face
+                            const detections = await faceapi.detectAllFaces(
+                                video,
+                                new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
+                            ).withFaceLandmarks().withFaceDescriptors();
 
-                    try {
-                        // Deteksi wajah + landmark dari canvas inferensi
-                        const rawDetections = await faceapi.detectAllFaces(
-                            this._inferCanvas,
-                            new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.38 })
-                        ).withFaceLandmarks();
+                            if (detections.length === 0) {
+                                this.faceDetected = false;
+                                this.multiFaceWarning = false;
+                                this._stableFaceFrames = 0;
+                                this.cameraLiveMessage = 'Mencari Wajah...';
 
-                        // Skalakan hasil deteksi kembali ke dimensi video asli untuk overlay & kualitas
-                        const detections = faceapi.resizeResults(rawDetections, {
-                            width: video.videoWidth,
-                            height: video.videoHeight
-                        });
+                                // Pengingat suara jika wajah tidak tampak selama beberapa saat
+                                const now = Date.now();
+                                if (this.phase === 'aligning' && now - this._lastVoiceAlertTime > 7000) {
+                                    this._lastVoiceAlertTime = now;
+                                    this.voiceQueue.enqueue('Silakan posisikan wajah Anda di depan kamera.');
+                                }
 
-                        this._handleDetections(detections, overlay, video);
+                            } else if (detections.length > 1) {
+                                this.faceDetected = true;
+                                this.multiFaceWarning = true;
+                                this._stableFaceFrames = 0;
+                                this.cameraLiveMessage = '⚠️ Lebih dari 1 wajah terdeteksi';
 
-                    } catch (err) {
-                        if (err && err.message && !err.message.includes('cancel')) {
-                            console.warn('[FaceEnroll] Frame warning:', err.message);
+                                const now = Date.now();
+                                if (now - this._lastVoiceAlertTime > 5000) {
+                                    this._lastVoiceAlertTime = now;
+                                    this.voiceQueue.enqueue('Pastikan hanya satu wajah di depan kamera.');
+                                }
+
+                            } else {
+                                // Tepat 1 wajah terdeteksi
+                                this.faceDetected = true;
+                                this.multiFaceWarning = false;
+                                const det = detections[0];
+                                const box = det.detection.box;
+
+                                // Gambar Bounding Box HUD futuristik
+                                this.drawFaceHUD(ctx, box);
+
+                                // Validasi ukuran wajah agar tidak terlalu jauh
+                                const minSize = Math.min(video.videoWidth, video.videoHeight) * 0.22;
+                                const isSufficientSize = box.width >= minSize;
+
+                                if (isSufficientSize) {
+                                    this._stableFaceFrames++;
+                                    this.cameraLiveMessage = '🟢 Wajah Terdeteksi Sempurna';
+
+                                    // Ketika wajah stabil selama minimal 2 frame berturut-turut
+                                    if (this._stableFaceFrames >= 2) {
+                                        if (this.phase === 'aligning') {
+                                            this.phase = 'capturing';
+                                            this.phaseBadgeLabel = 'Mengambil Sampel';
+                                            this.guidanceTitle = 'Wajah berhasil terdeteksi, mohon tunggu';
+                                            this.guidanceSubtitle = 'Pertahankan posisi wajah Anda sejenak.';
+
+                                            // Panduan Suara 2
+                                            this.voiceQueue.enqueue('Wajah berhasil terdeteksi, mohon tunggu.');
+                                            this._lastCaptureTimestamp = Date.now();
+                                        }
+
+                                        // Pengambilan sampel otomatis bertahap (setiap ~380ms)
+                                        const now = Date.now();
+                                        if (this.phase === 'capturing' && now - this._lastCaptureTimestamp >= 380) {
+                                            this._lastCaptureTimestamp = now;
+                                            await this.captureSingleSample(det);
+
+                                            if (this.capturedSamples.length >= this.targetSampleCount) {
+                                                // Semua sampel biometrik terkumpul, auto-submit!
+                                                await this.autoSubmitEnrollment();
+                                                return;
+                                            }
+                                        }
+                                    }
+
+                                } else {
+                                    this.cameraLiveMessage = 'Dekatkan wajah ke kamera';
+                                    this._stableFaceFrames = Math.max(0, this._stableFaceFrames - 1);
+                                }
+                            }
+
+                        } catch (err) {
+                            console.warn('[AutoEnroll] Detection error:', err);
                         }
-                    } finally {
-                        this._isProcessing = false;
                     }
+
+                    requestAnimationFrame(loop);
                 };
 
-                this._rafId = requestAnimationFrame(runLoop);
+                requestAnimationFrame(loop);
             },
 
-            _handleDetections(detections, overlay, video) {
-                this._overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+            drawFaceHUD(ctx, box) {
+                const x = box.x;
+                const y = box.y;
+                const w = box.width;
+                const h = box.height;
+                const cornerLen = Math.min(22, w * 0.2);
+                const color = (this.phase === 'capturing') ? '#34d399' : '#a3e635';
 
-                if (detections.length === 0) {
-                    this.faceDetected = false;
-                    this.multiFaceWarning = false;
-                    this.qualityWarningMessage = '';
-                    this.cameraLiveMessage = 'Wajah tidak terdeteksi di kamera';
-                    this.stepVerificationStatus = '';
-                    return;
-                }
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 10;
 
-                if (detections.length > 1) {
-                    this.faceDetected = true;
-                    this.multiFaceWarning = true;
-                    this.qualityWarningMessage = 'Pastikan hanya 1 siswa di depan kamera';
-                    this.cameraLiveMessage = '⚠️ Terdeteksi lebih dari 1 wajah!';
-                    this.stepVerificationStatus = 'Harap 1 orang saja';
-                    faceapi.draw.drawFaceLandmarks(overlay, detections);
-                    return;
-                }
+                // 4 Corner Brackets
+                ctx.beginPath();
+                ctx.moveTo(x, y + cornerLen);
+                ctx.lineTo(x, y);
+                ctx.lineTo(x + cornerLen, y);
+                ctx.stroke();
 
-                // Tepat 1 wajah
-                this.faceDetected = true;
-                this.multiFaceWarning = false;
+                ctx.beginPath();
+                ctx.moveTo(x + w - cornerLen, y);
+                ctx.lineTo(x + w);
+                ctx.lineTo(x + w, y + cornerLen);
+                ctx.stroke();
 
-                const det = detections[0];
-                const detectionBox = det.detection && det.detection.box;
-                const landmarks = det.landmarks;
+                ctx.beginPath();
+                ctx.moveTo(x + w, y + h - cornerLen);
+                ctx.lineTo(x + w, y + h);
+                ctx.lineTo(x + w - cornerLen, y + h);
+                ctx.stroke();
 
-                if (!detectionBox || !landmarks || !landmarks.positions || landmarks.positions.length < 68) {
-                    this.cameraLiveMessage = '🔵 Membaca fitur wajah...';
-                    return;
-                }
+                ctx.beginPath();
+                ctx.moveTo(x + cornerLen, y + h);
+                ctx.lineTo(x, y + h);
+                ctx.lineTo(x, y + h - cornerLen);
+                ctx.stroke();
 
-                // Gambar landmark pada canvas overlay
-                faceapi.draw.drawFaceLandmarks(overlay, det);
-
-                // Validasi kualitas wajah (jarak & posisi tengah)
-                const qualityOk = this._checkFaceQuality(detectionBox, video.videoWidth, video.videoHeight);
-                if (!qualityOk) {
-                    return;
-                }
-
-                // Proses liveness step secara otomatis
-                this._processBiometricStep(landmarks);
+                ctx.restore();
             },
 
-            _checkFaceQuality(box, vw, vh) {
-                if (!box || typeof box.width !== 'number') {
-                    this.qualityWarningMessage = '';
-                    return true;
-                }
+            async captureSingleSample(det) {
+                if (this.capturedSamples.length >= this.targetSampleCount) return;
 
-                // Jarak wajah (minimal 10% lebar frame, maksimal 75%)
-                if (box.width < vw * 0.10) {
-                    this.qualityWarningMessage = 'Wajah terlalu jauh, silakan mendekat ke kamera';
-                    return false;
-                }
-                if (box.width > vw * 0.75) {
-                    this.qualityWarningMessage = 'Wajah terlalu dekat, silakan mundur sedikit';
-                    return false;
-                }
-
-                // Posisi wajah (tengah frame dengan toleransi 30%)
-                const boxCenterX = box.x + box.width / 2;
-                const frameCenterX = vw / 2;
-                if (Math.abs(boxCenterX - frameCenterX) > vw * 0.30) {
-                    this.qualityWarningMessage = 'Posisikan wajah siswa di tengah bingkai';
-                    return false;
-                }
-
-                this.qualityWarningMessage = '';
-                return true;
-            },
-
-            _processBiometricStep(landmarks) {
-                if (this.stepSatisfied || this.phase !== 'detecting') return;
-
-                const step = this.currentStep;
-                const pts = landmarks.positions;
-
-                // 1. EAR (Eye Aspect Ratio)
-                const leftEAR = this._calcEAR(pts.slice(36, 42));
-                const rightEAR = this._calcEAR(pts.slice(42, 48));
-                const avgEAR = (leftEAR + rightEAR) / 2.0;
-
-                // Kalibrasi adaptif resting EAR pada posisi depan
-                if (this._earBaseline === null && (step.type === 'front' || step.type === 'front_final')) {
-                    this._earBaselineFrames.push(avgEAR);
-                    if (this._earBaselineFrames.length >= 10) {
-                        const sorted = [...this._earBaselineFrames].sort((a, b) => a - b);
-                        this._earBaseline = sorted[Math.floor(sorted.length * 0.70)]; // 70th percentile
-                    }
-                }
-
-                // Ambang batas mata terbuka & tertutup
-                const baseline = this._earBaseline || 0.28;
-                const EAR_OPEN = Math.max(0.20, baseline * 0.80);
-                const EAR_CLOSED = Math.min(0.20, baseline * 0.60);
-
-                // 2. Yaw Ratio (Rasio jarak hidung ke pipi kiri vs kanan)
-                const leftJawX = pts[0].x;
-                const rightJawX = pts[16].x;
-                const noseX = pts[30].x;
-                const distLeft = Math.abs(noseX - leftJawX);
-                const distRight = Math.abs(rightJawX - noseX);
-                const yawRatio = distLeft / (distRight + 0.001);
-
-                // 3. MAR (Mouth Aspect Ratio)
-                const mouthHeight = Math.hypot(pts[62].x - pts[66].x, pts[62].y - pts[66].y);
-                const mouthWidth = Math.hypot(pts[60].x - pts[64].x, pts[60].y - pts[64].y);
-                const MAR = mouthHeight / (mouthWidth + 0.001);
-
-                let isFulfilled = false;
-
-                if (step.type === 'front' || step.type === 'front_final') {
-                    // Posisi depan: simetris yaw & mata terbuka
-                    if (yawRatio >= 0.70 && yawRatio <= 1.42 && avgEAR >= EAR_OPEN) {
-                        this._stableCount++;
-                        this.cameraLiveMessage = '✓ Posisi depan pas. Tahan...';
-                        this.stepVerificationStatus = 'Tahan posisi...';
-                        if (this._stableCount >= 3) {
-                            isFulfilled = true;
-                        }
-                    } else {
-                        this._stableCount = 0;
-                        this.cameraLiveMessage = 'Posisikan siswa tegak lurus menghadap kamera';
-                    }
-                } else if (step.type === 'blink') {
-                    // Liveness blink: transisi OPEN -> CLOSED -> OPEN
-                    if (this._blinkPhase === 'waiting_closed') {
-                        if (avgEAR <= EAR_CLOSED) {
-                            this._blinkPhase = 'detected_closed';
-                            this._blinkClosedTimestamp = Date.now();
-                            this.cameraLiveMessage = 'Kedipan terdeteksi, buka mata kembali...';
-                            this.stepVerificationStatus = 'Buka mata kembali';
-                        } else {
-                            this.cameraLiveMessage = 'Silakan kedipkan kedua mata secara wajar';
-                        }
-                    } else if (this._blinkPhase === 'detected_closed') {
-                        // Jika mata terbuka kembali
-                        if (avgEAR >= EAR_OPEN) {
-                            this.cameraLiveMessage = '✓ Kedipan berhasil!';
-                            this.stepVerificationStatus = 'Kedipan terverifikasi';
-                            isFulfilled = true;
-                        } else if (Date.now() - this._blinkClosedTimestamp > 2500) {
-                            // Reset jika mata tertutup terlalu lama (bukan kedipan wajar)
-                            this._blinkPhase = 'waiting_closed';
-                            this.cameraLiveMessage = 'Silakan kedipkan mata secara wajar';
-                        }
-                    }
-                } else if (step.type === 'left') {
-                    // Layar cermin: tengok kiri fisik = hidung ke kanan raw = yawRatio >= 1.28
-                    if (yawRatio >= 1.28) {
-                        this._stableCount++;
-                        this.cameraLiveMessage = '✓ Hadap kiri terdeteksi!';
-                        this.stepVerificationStatus = 'Terverifikasi';
-                        if (this._stableCount >= 2) {
-                            isFulfilled = true;
-                        }
-                    } else {
-                        this._stableCount = 0;
-                        this.cameraLiveMessage = 'Minta siswa menengok sedikit ke kiri';
-                    }
-                } else if (step.type === 'right') {
-                    // Layar cermin: tengok kanan fisik = hidung ke kiri raw = yawRatio <= 0.76
-                    if (yawRatio <= 0.76) {
-                        this._stableCount++;
-                        this.cameraLiveMessage = '✓ Hadap kanan terdeteksi!';
-                        this.stepVerificationStatus = 'Terverifikasi';
-                        if (this._stableCount >= 2) {
-                            isFulfilled = true;
-                        }
-                    } else {
-                        this._stableCount = 0;
-                        this.cameraLiveMessage = 'Minta siswa menengok sedikit ke kanan';
-                    }
-                } else if (step.type === 'mouth_open') {
-                    if (MAR >= 0.26) {
-                        this._stableCount++;
-                        this.cameraLiveMessage = '✓ Buka mulut terdeteksi!';
-                        this.stepVerificationStatus = 'Terverifikasi';
-                        if (this._stableCount >= 2) {
-                            isFulfilled = true;
-                        }
-                    } else {
-                        this._stableCount = 0;
-                        this.cameraLiveMessage = 'Minta siswa membuka mulut sebentar atau tersenyum';
-                    }
-                }
-
-                if (isFulfilled) {
-                    this.stepSatisfied = true;
-                    this._captureCurrentPoseAndDescriptor();
-                }
-            },
-
-            _calcEAR(eye) {
-                const p1 = eye[0], p2 = eye[1], p3 = eye[2], p4 = eye[3], p5 = eye[4], p6 = eye[5];
-                const d1 = Math.hypot(p2.x - p6.x, p2.y - p6.y);
-                const d2 = Math.hypot(p3.x - p5.x, p3.y - p5.y);
-                const d3 = Math.hypot(p1.x - p4.x, p1.y - p4.y);
-                return (d1 + d2) / (2.0 * (d3 + 0.001));
-            },
-
-            forceCaptureCurrentStep() {
-                if (this.phase === 'detecting' && !this.stepSatisfied) {
-                    this.stepSatisfied = true;
-                    this._captureCurrentPoseAndDescriptor();
-                }
-            },
-
-            async _captureCurrentPoseAndDescriptor() {
                 const video = this.$refs.video;
                 const canvas = this.$refs.captureCanvas;
-
-                if (!video || video.readyState < 2 || video.videoWidth === 0) {
-                    this.stepSatisfied = false;
-                    return;
-                }
-
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-                // Ekstraksi 128-d descriptor riil dari foto resolusi penuh
-                let descriptor = null;
+                const previewUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+                const blob = await new Promise(res => {
+                    canvas.toBlob(res, 'image/jpeg', 0.90);
+                });
+
+                const descriptor = Array.from(det.descriptor);
+
+                this.capturedSamples.push({
+                    blob: blob,
+                    descriptor: descriptor,
+                    preview: previewUrl,
+                    type: 'sample_' + (this.capturedSamples.length + 1)
+                });
+            },
+
+            async manualSnap() {
+                if (this.submitting || this.phase === 'success') return;
+                const video = this.$refs.video;
+                if (!video || video.readyState < 2) return;
+
                 try {
-                    const detWithDesc = await faceapi.detectSingleFace(
-                        canvas,
-                        new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.38 })
+                    const det = await faceapi.detectSingleFace(
+                        video,
+                        new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 })
                     ).withFaceLandmarks().withFaceDescriptor();
 
-                    if (detWithDesc && detWithDesc.descriptor) {
-                        descriptor = Array.from(detWithDesc.descriptor);
-                    }
-                } catch (e) {
-                    console.warn('[FaceEnroll] Ekstraksi descriptor:', e.message);
-                }
-
-                canvas.toBlob((blob) => {
-                    if (!blob || blob.size < 3000) {
-                        this.stepSatisfied = false;
+                    if (!det) {
+                        this.errorMessage = 'Wajah tidak terdeteksi untuk dijepret. Posisikan wajah di kamera.';
                         return;
                     }
 
-                    const preview = URL.createObjectURL(blob);
-                    const stepObj = this.currentStep;
+                    await this.captureSingleSample(det);
 
-                    this.capturedSamples[this.currentStepIndex] = {
-                        blob,
-                        preview,
-                        type: stepObj.type,
-                        title: stepObj.title,
-                        descriptor: descriptor
-                    };
-
-                    this._speak(stepObj.successVoice);
-
-                    setTimeout(() => {
-                        if (this.currentStepIndex + 1 < this.steps.length) {
-                            this.currentStepIndex++;
-                            this._startCurrentStepGuidance();
-                        } else {
-                            this._finishAllSteps();
-                        }
-                    }, 350);
-
-                }, 'image/jpeg', 0.90);
-            },
-
-            _finishAllSteps() {
-                this.phase = 'done';
-                this._stopDetectionLoop();
-                this._speak('Seluruh sampel biometrik berhasil diverifikasi. Menyimpan data wajah.');
-                setTimeout(() => {
-                    this.submitForm();
-                }, 800);
-            },
-
-            _stopDetectionLoop() {
-                if (this._rafId) {
-                    cancelAnimationFrame(this._rafId);
-                    this._rafId = null;
-                }
-                this._isProcessing = false;
-            },
-
-            _cleanup() {
-                this._stopDetectionLoop();
-                if (this.stream) {
-                    this.stream.getTracks().forEach(t => t.stop());
-                    this.stream = null;
-                    if (this.$refs.video) this.$refs.video.srcObject = null;
-                }
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                }
-            },
-
-            resetCapture() {
-                this._cleanup();
-                this.capturedSamples.forEach(s => {
-                    if (s && s.preview) URL.revokeObjectURL(s.preview);
-                });
-                this.capturedSamples = [];
-                this.currentStepIndex = 0;
-                this.phase = 'idle';
-                this.errorMessage = '';
-                this._lastSpokenStep = -1;
-                this._earBaseline = null;
-                this._earBaselineFrames = [];
-                this.cameraLiveMessage = 'Mempersiapkan kamera...';
-                this.faceDetected = false;
-                this.multiFaceWarning = false;
-                this.qualityWarningMessage = '';
-                this.stepSatisfied = false;
-                this.stepVerificationStatus = '';
-            },
-
-            _speak(text) {
-                if (!this.soundEnabled || !('speechSynthesis' in window)) return;
-                try {
-                    window.speechSynthesis.cancel();
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    utterance.lang = 'id-ID';
-                    utterance.rate = 1.05;
-                    utterance.pitch = 1.0;
-
-                    const idVoice = this._cachedVoices.find(v => v.lang === 'id-ID' || v.lang.startsWith('id'));
-                    if (idVoice) utterance.voice = idVoice;
-
-                    window.speechSynthesis.speak(utterance);
+                    if (this.capturedSamples.length >= this.targetSampleCount) {
+                        await this.autoSubmitEnrollment();
+                    }
                 } catch (e) {
-                    // Speech async best-effort
+                    console.error('Manual snap error:', e);
                 }
+            },
+
+            async autoSubmitEnrollment() {
+                // Strict duplicate submission guard
+                if (this.submitting) return;
+                this.submitting = true;
+                this._detectionLoopRunning = false;
+
+                this.phase = 'submitting';
+                this.phaseBadgeLabel = 'Menyimpan';
+                this.guidanceTitle = 'Menyimpan data wajah siswa...';
+                this.guidanceSubtitle = 'Sedang mengunggah biometrik dan menyetujui profil.';
+
+                const formData = new FormData();
+                this.capturedSamples.forEach((item, index) => {
+                    formData.append(`samples[${index}][type]`, item.type);
+                    formData.append(`samples[${index}][image]`, item.blob, `face_sample_${index + 1}.jpg`);
+                    formData.append(`samples[${index}][descriptor]`, JSON.stringify(item.descriptor));
+                });
+
+                try {
+                    const response = await fetch('{{ route('admin.students.face-enrollment.store', $student->id) }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                            'Accept': 'application/json'
+                        },
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        this.phase = 'success';
+                        this.phaseBadgeLabel = 'Berhasil';
+                        this.guidanceTitle = 'Pendaftaran wajah berhasil!';
+                        this.guidanceSubtitle = 'Profil biometrik telah aktif dan disetujui.';
+
+                        // Panduan Suara 3
+                        this.voiceQueue.enqueue('Pendaftaran wajah berhasil.');
+
+                        // Otomatis redirect setelah jeda audio singkat
+                        setTimeout(() => {
+                            window.location.href = data.redirect || '{{ route('admin.students.show', $student->id) }}';
+                        }, 1800);
+
+                    } else {
+                        throw new Error(data.message || 'Gagal menyimpan pendaftaran wajah.');
+                    }
+
+                } catch (err) {
+                    console.error('[AutoEnroll] Submit error:', err);
+                    this.phase = 'error';
+                    this.phaseBadgeLabel = 'Pendaftaran Gagal';
+                    this.guidanceTitle = 'Gagal menyimpan biometrik siswa';
+                    this.guidanceSubtitle = err.message || 'Terjadi kesalahan saat mengunggah data.';
+                    this.errorMessage = err.message || 'Gagal mengunggah data wajah.';
+                    this.submitting = false;
+                    this.voiceQueue.enqueue('Pendaftaran wajah belum berhasil, silakan ulangi.');
+                }
+            },
+
+            resetEnrollment() {
+                this.cleanup();
+                this.errorMessage = '';
+                this.capturedSamples = [];
+                this.submitting = false;
+                this.startEnrollment();
             },
 
             toggleSound() {
                 this.soundEnabled = !this.soundEnabled;
+                this.voiceQueue.setSoundEnabled(this.soundEnabled);
             },
 
-            async submitForm() {
-                const validSamples = this.capturedSamples.filter(Boolean);
-                if (validSamples.length < this.totalSamples) {
-                    this.errorMessage = 'Sampel biometrik belum lengkap (' + validSamples.length + '/' + this.totalSamples + ').';
-                    return;
+            cleanup() {
+                this._detectionLoopRunning = false;
+                if (this.stream) {
+                    this.stream.getTracks().forEach(t => t.stop());
+                    this.stream = null;
                 }
-
-                this.submitting = true;
-                this.errorMessage = '';
-
-                try {
-                    const form = document.getElementById('admin-enrollment-form');
-                    const formData = new FormData(form);
-
-                    validSamples.forEach((sample, idx) => {
-                        const file = new File([sample.blob], `sample_${sample.type}.jpg`, { type: 'image/jpeg' });
-                        formData.append(`samples[${idx}][image]`, file);
-                        formData.append(`samples[${idx}][type]`, sample.type);
-                        if (sample.descriptor && sample.descriptor.length === 128) {
-                            formData.append(`samples[${idx}][descriptor]`, JSON.stringify(sample.descriptor));
-                        }
-                    });
-
-                    const response = await fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                            'Accept': 'application/json, text/html',
-                        },
-                        body: formData,
-                        redirect: 'follow',
-                    });
-
-                    if (response.redirected || response.status === 200 || response.status === 302) {
-                        window.location.href = response.url || '{{ route('admin.students.show', $student->id) }}';
-                        return;
-                    }
-
-                    const contentType = response.headers.get('content-type') || '';
-                    if (contentType.includes('application/json')) {
-                        const data = await response.json();
-                        if (data.errors || data.message) {
-                            const msgs = data.errors
-                                ? Object.values(data.errors).flat().join(', ')
-                                : data.message;
-                            this.errorMessage = 'Gagal: ' + msgs;
-                            this.submitting = false;
-                            return;
-                        }
-                    }
-
-                    window.location.href = '{{ route('admin.students.show', $student->id) }}';
-
-                } catch (err) {
-                    this.errorMessage = 'Gagal menyimpan sampel biometrik: ' + err.message;
-                    this.submitting = false;
-                }
+                this.voiceQueue.clear();
             }
         };
     }

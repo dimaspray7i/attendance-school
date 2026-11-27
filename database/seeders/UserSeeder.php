@@ -55,7 +55,7 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'siswa',
                 'email_verified_at' => now(),
-            ]);
+            ]); 
 
             $student = Student::create([
                 'user_id' => $studentUser->id,
