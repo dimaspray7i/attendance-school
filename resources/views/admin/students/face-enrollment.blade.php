@@ -717,7 +717,7 @@
                     blob: blob,
                     descriptor: descriptor,
                     preview: previewUrl,
-                    type: 'sample_' + (this.capturedSamples.length + 1)
+                    type: 'front'
                 });
             },
 
